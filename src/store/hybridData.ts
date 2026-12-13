@@ -184,3 +184,34 @@ export function sportSummary(activities:Activity[],from:string,to:string){
   const sets=rows.filter(a=>a.sport==='Force').flatMap(a=>a.strengthSets||[]);
   return {sessions:rows.length,minutes:rows.reduce((n,a)=>n+a.minutes,0),runKm:sum('Course'),bikeKm:sum('Vélo'),swimM:sum('Natation'),strengthSessions:rows.filter(a=>a.sport==='Force').length,volume:sets.reduce((n,s)=>n+s.reps*s.weight,0),reps:sets.reduce((n,s)=>n+s.reps,0)};
 }
+
+/** Whole-distance times, and shorter-distance equivalents at recorded average pace.
+ * Estimated results are deliberately kept separate from measured personal bests.
+ */
+export const RUN_DISTANCES=[{id:'run5',label:'5 km',km:5},{id:'run10',label:'10 km',km:10},{id:'run20',label:'20 km',km:20},{id:'half',label:'Semi-marathon',km:21.0975}] as const;
+export type RunningResult={distanceId:typeof RUN_DISTANCES[number]['id'];minutes:number;date:string;activityId:string;estimated:boolean};
+export function runningResults(a:Activity,events:Event[]=[]):RunningResult[]{
+ if(a.sport!=='Course'||!a.distance||!Number.isFinite(a.distance)||!Number.isFinite(a.minutes)||a.minutes<=0)return [];
+ const race=events.find(e=>e.id===a.eventId&&e.date===a.date&&!e.tentative);
+ const raceKm=race&&/adidas/i.test(race.title)?10:race&&/semi/i.test(race.title)?21.0975:undefined;
+ const measuredKm=raceKm??a.distance;
+ const km=Math.abs(measuredKm-21.1)<0.000001?21.0975:measuredKm;
+ return RUN_DISTANCES.flatMap(d=>{
+   if(d.km>km+0.000001)return [];
+   const explicit=a.benchmarkMinutes!==undefined&&a.benchmarkMinutes>0&&a.benchmarkMinutes<=a.minutes&&((a.benchmark==='5k'&&d.id==='run5')||(a.benchmark==='10k'&&d.id==='run10')||(a.benchmark==='half'&&d.id==='half'));
+   const exact=Math.abs(d.km-km)<0.000001;
+   return [{distanceId:d.id,minutes:exact?a.minutes:explicit?a.benchmarkMinutes!:a.minutes*d.km/km,date:a.date,activityId:a.id,estimated:!exact&&!explicit}];
+ });
+}
+export function runningRecords(activities:Activity[],events:Event[]=[],year?:string){
+ const rows=activities.filter(a=>!year||a.date.startsWith(year+'-')).flatMap(a=>runningResults(a,events));
+ return RUN_DISTANCES.map(d=>{
+   const history=rows.filter(r=>r.distanceId===d.id).sort((a,b)=>a.date.localeCompare(b.date));
+   const best=(estimated:boolean)=>history.filter(r=>r.estimated===estimated).sort((a,b)=>a.minutes-b.minutes)[0];
+   return {...d,measured:best(false),estimated:best(true),history};
+ });
+}
+export function formatRunTime(minutes:number){
+ const total=Math.round(minutes*60),h=Math.floor(total/3600),m=Math.floor(total/60)%60,s=total%60;
+ return (h?h+' h ':'')+m+' min '+String(s).padStart(2,'0')+' s';
+}
