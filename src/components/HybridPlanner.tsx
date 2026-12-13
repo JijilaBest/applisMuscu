@@ -124,8 +124,8 @@ export function sessionAdvice(s:Session){
 }
 const statusText={done:'Réalisée',adapted:'Adaptée / reportée',missed:'Non réalisée'} as const;
 const statusColor={done:'#15803d',adapted:'#b45309',missed:'#b91c1c',pending:'#d8d1d9',rest:'#ece8ed'};
-type Props={records:PlanRecords;onRecord:(key:string,record:PlanRecord)=>void};
-export function SessionCard({s,start,records,onRecord}:{s:Session;start:Date}&Props){
+type Props={records:PlanRecords;onRecord:(key:string,record:PlanRecord)=>void;onCapture?:(s:Session,start:Date)=>void};
+export function SessionCard({s,start,records,onRecord,onCapture}:{s:Session;start:Date}&Props){
  const k=sessionKey(start,s.id),record=records[k]||{};
  const [editing,setEditing]=useState(false);
  const [title,setTitle]=useState(s.title),[sport,setSport]=useState<Sport>(s.sport),[day,setDay]=useState(s.day),[mins,setMins]=useState(String(s.minutes)),[km,setKm]=useState(s.distanceKm===undefined?'':String(s.distanceKm)),[advice,setAdvice]=useState(sessionAdvice(s)),[note,setNote]=useState(record.note||'');
@@ -138,6 +138,7 @@ export function SessionCard({s,start,records,onRecord}:{s:Session;start:Date}&Pr
    {s.sport!=='Repos'&&<p>{s.minutes} min indicatives{s.distanceKm!==undefined?' · '+s.distanceKm.toLocaleString('fr-FR',{maximumFractionDigits:2})+' km':''}</p>}
    {s.source&&<small>{record.edit?'Séance personnalisée · base '+s.source:s.source}</small>}
    <p className="hy-guide">{sessionAdvice(s)}</p>
+   {s.sport!=='Repos'&&!future&&onCapture&&<button className="hy-button hy-primary" onClick={()=>onCapture(s,start)}>Démarrer / renseigner mes résultats</button>}
    {s.sport!=='Repos'&& !future && <div className="hy-actions">{(['done','adapted','missed'] as PlanStatus[]).map(status=><button key={status} className="hy-button" aria-pressed={record.status===status} style={{borderColor:statusColor[status],color:record.status===status?'white':statusColor[status],background:record.status===status?statusColor[status]:'white'}} onClick={()=>onRecord(k,{...record,status:record.status===status?undefined:status})}>{statusText[status]}</button>)}</div>}
    {record.note&&<small>Note : {record.note}</small>}
    <button className="hy-button" onClick={()=>editing?setEditing(false):open()}>{editing?'Fermer':'Modifier la séance'}</button>
@@ -180,7 +181,7 @@ export function AnnualRoadmap({records,year,onWeek}:{records:PlanRecords;year:nu
    <small>En cas de plusieurs séances : rouge si l’une est non réalisée, jaune si l’une est adaptée, vert si toutes sont réalisées. Les jours non renseignés restent neutres : aucune séance manquée n’est inventée.</small>
  </section>;
 }
-export default function HybridPlanner({records,onRecord}:Props){
+export default function HybridPlanner({records,onRecord,onCapture}:Props){
   const [start,setStart]=useState(()=>monday(new Date()));
   const [year,setYear]=useState(2027);
   const sessions=plannedSessions(start,records),training=sessions.filter(s=>s.sport!=='Repos');
@@ -194,7 +195,7 @@ export default function HybridPlanner({records,onRecord}:Props){
       <button className="hy-button" aria-label="Semaine suivante" onClick={()=>setStart(d=>addDays(d,7))}><ChevronRight/></button>
     </div>
     <section className="hy-card"><h3>{done} / {training.length} séances réalisées</h3><progress value={done} max={Math.max(1,training.length)}/><p>{training.reduce((n,s)=>n+s.minutes,0)} min indicatives · {training.filter(s=>s.sport==='Course').reduce((n,s)=>n+(s.distanceKm||0),0).toLocaleString('fr-FR',{maximumFractionDigits:2})} km de course renseignés</p></section>
-    {sessions.map(s=><SessionCard key={sessionKey(start,s.id)} s={s} start={start} records={records} onRecord={onRecord}/>)}
+    {sessions.map(s=><SessionCard key={sessionKey(start,s.id)} s={s} start={start} records={records} onRecord={onRecord} onCapture={onCapture}/>)}
     <small>Les adaptations sont enregistrées par semaine. Les modèles saisonniers restent indicatifs hors séances Kiprun fournies.</small>
   </div>;
 }
