@@ -39,7 +39,7 @@ const ProfileSelector: React.FC<ProfileSelectorProps> = ({ users, onSelect, onAd
 
   const handleDelete = (e: React.MouseEvent, user: AppUser) => {
     e.stopPropagation();
-    if (window.confirm(`Es-tu sûr de vouloir supprimer le profil de ${user.profile.name} ? Toutes ses données seront perdues.`)) {
+    if (window.confirm(`Confirmer la suppression du profil de ${user.profile.name} ? Toutes ses données seront perdues.`)) {
       onDeleteUser(user.profile.id);
     }
   };
@@ -87,7 +87,7 @@ const ProfileSelector: React.FC<ProfileSelectorProps> = ({ users, onSelect, onAd
               {pinTarget.profile.name.charAt(0).toUpperCase()}
             </div>
             <h2 style={{ fontSize: '1.2rem', fontWeight: 700 }}>Salut {pinTarget.profile.name} !</h2>
-            <p className="text-muted" style={{ fontSize: '0.9rem' }}>Saisis ton code PIN</p>
+            <p className="text-muted" style={{ fontSize: '0.9rem' }}>Saisir le code PIN</p>
           </div>
 
           <div className="flex gap-3 justify-center">
@@ -146,7 +146,7 @@ const ProfileSelector: React.FC<ProfileSelectorProps> = ({ users, onSelect, onAd
     }}>
       <h1 className="text-gradient" style={{ fontSize: '3rem', textAlign: 'center' }}>Hybrid Athlete</h1>
       <p style={{ color: 'var(--text-muted)', fontSize: '1rem', textAlign: 'center', maxWidth: '300px' }}>
-        Qui est-ce ? Choisis ton profil pour commencer 💪
+        Sélectionner un profil pour commencer
       </p>
 
       {loading && <p role="status">Chargement des profils distants…</p>}
@@ -292,7 +292,7 @@ const ProfileSelector: React.FC<ProfileSelectorProps> = ({ users, onSelect, onAd
           </div>
           {createError && <p role="alert" style={{color:'#a22250'}}>{createError}</p>}
           <button className="btn-secondary" disabled={creating || !newName.trim()} onClick={() => void handleAdd(true)}>Créer un profil local</button>
-          <small>Mode local : données sur cet appareil, sans récupération des anciens profils Supabase. Fais des sauvegardes régulières.</small>
+          <small>Mode local : données sur cet appareil, sans récupération des anciens profils Supabase. Effectuer des sauvegardes régulières.</small>
         </div>
       )}
     </div>
