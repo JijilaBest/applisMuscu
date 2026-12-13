@@ -11,6 +11,7 @@ interface LayoutProps {
 }
 
 const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab, currentUser, onLogout }) => {
+  const navigate=(tab:string)=>{setActiveTab(tab);window.scrollTo({top:0,behavior:'instant'});};
   const primaryAvatar = Array.from(currentUser.id).reduce((sum,c)=>sum+c.charCodeAt(0),0)%2===0;
   const avatarBg = primaryAvatar ? 'var(--primary)' : 'var(--secondary)';
   const borderColor = primaryAvatar ? '#FF1493' : '#9B59B6';
@@ -59,12 +60,12 @@ const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab, curr
       }}>
         <div className="container flex justify-between items-center" style={{ maxWidth: '500px' }}>
 
-          <button onClick={() => setActiveTab('hybrid')} style={{display:'flex',flexDirection:'column',alignItems:'center',gap:'0.25rem',color:activeTab === 'hybrid' ? 'var(--primary)' : 'var(--text-muted)'}}>
+          <button onClick={() => navigate('hybrid')} style={{display:'flex',flexDirection:'column',alignItems:'center',gap:'0.25rem',color:activeTab === 'hybrid' ? 'var(--primary)' : 'var(--text-muted)'}}>
             <Home size={22} />
             <span style={{fontSize:'0.7rem',fontWeight:500}}>Accueil</span>
           </button>
           <button
-            onClick={() => setActiveTab('duel')}
+            onClick={() => navigate('duel')}
             style={{
               display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.25rem',
               color: activeTab === 'duel' ? 'var(--secondary)' : 'var(--text-muted)'
@@ -75,7 +76,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab, curr
           </button>
 
           <button
-            onClick={() => setActiveTab('new-session')} aria-label="Nouvelle séance multisport" title="Nouvelle séance multisport"
+            onClick={() => navigate('new-session')} aria-label="Nouvelle séance multisport" title="Nouvelle séance multisport"
             className="btn-icon"
             style={{
               width: '56px', height: '56px',
@@ -90,7 +91,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab, curr
           </button>
 
           <button
-            onClick={() => setActiveTab('profile')}
+            onClick={() => navigate('profile')}
             style={{
               display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.25rem',
               color: activeTab === 'profile' ? 'var(--secondary)' : 'var(--text-muted)'
