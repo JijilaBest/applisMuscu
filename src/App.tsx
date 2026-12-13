@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import Layout from './components/Layout';
+import HybridPlanner from './components/HybridPlanner';
 import Dashboard from './components/Dashboard';
 import WorkoutLogger from './components/WorkoutLogger';
 import UserProfile from './components/UserProfile';
@@ -73,6 +74,7 @@ function App() {
         setCurrentUser(null);
       }}
     >
+      {activeTab === 'hybrid' && <HybridPlanner userId={currentUser.id} />}
       {activeTab === 'dashboard' && <Dashboard currentUser={currentUser} appUser={appUser} />}
       {activeTab === 'workout' && <WorkoutLogger currentUser={currentUser} appUser={appUser} onSaveWorkout={(s: any) => store.addWorkout(currentUser.id, s)} />}
       {activeTab === 'profile' && (
