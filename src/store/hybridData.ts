@@ -101,7 +101,7 @@ export function milestoneProgress(goal:Goal,step:GoalMilestone,measurements:Meas
  const rows=measurements.filter(m=>m.goalId===goal.id&&m.date<=today&&achieved(m.value)).sort((a,b)=>a.date.localeCompare(b.date));
  const reached=goal.current!==null&&achieved(goal.current);
  const reachedDate=rows[0]?.date;
- const status=reachedDate?(reachedDate<=step.date?'on-time':'late'):reached?'undated':today>step.date?'overdue':'pending';
+ const status:'on-time'|'late'|'undated'|'overdue'|'pending'=reachedDate?(reachedDate<=step.date?'on-time':'late'):reached?'undated':today>step.date?'overdue':'pending';
  return {status,reachedDate,progress:goalProgress({...goal,target:step.target})};
 }
 export function emptyData(): HybridData {
