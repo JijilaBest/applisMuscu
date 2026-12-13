@@ -1,8 +1,8 @@
 export const SPORTS = ['Course','Force','Vélo','Natation'] as const;
 export type Sport = typeof SPORTS[number];
-export type Activity = { id:string; date:string; sport:Sport; minutes:number; distance?:number; effort?:number; note:string };
+export type Activity = { id:string; date:string; sport:Sport; minutes:number; distance?:number; effort?:number; note:string; heartRate?:number; pullups?:number; continuousSwim?:number; benchmark?:'5k'|'10k'|'half'; benchmarkMinutes?:number; planKey?:string; adapted?:boolean; completedMilestones?:string[] };
 export type Goal = { id:string; title:string; category:Sport|'Projet'; unit:string; baseline:number|null; current:number|null; target:number; direction:'up'|'down'; achieved?:boolean };
-export type Measurement = { date:string; goalId:string; value:number };
+export type Measurement = { date:string; goalId:string; value:number; activityId?:string };
 export type Event = { id:string; title:string; date:string; month:string; done:boolean };
 export type PlanStatus = 'done'|'adapted'|'missed';
 export type PlanEdit = { title:string; minutes:number; day:number; sport:Sport|'Repos'; distanceKm?:number; advice?:string };
@@ -45,7 +45,7 @@ const date=(x:unknown):x is string=>str(x)&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&!Numb
 const sport=(x:unknown)=>SPORTS.some(s=>s===x);
 export function parseData(x:unknown):HybridData {
   if(!obj(x)||x.version!==1||!Array.isArray(x.activities)||!Array.isArray(x.goals)||!Array.isArray(x.measurements)||!Array.isArray(x.events)) throw new Error('Format de sauvegarde invalide.');
-  if(!x.activities.every(a=>obj(a)&&str(a.id)&&date(a.date)&&sport(a.sport)&&num(a.minutes)&&a.minutes>0&&(a.distance===undefined||num(a.distance))&&(a.effort===undefined||(num(a.effort)&&a.effort>=1&&a.effort<=10))&&str(a.note))) throw new Error('Activité invalide.');
+  if(!x.activities.every(a=>obj(a)&&str(a.id)&&date(a.date)&&sport(a.sport)&&num(a.minutes)&&a.minutes>0&&(a.distance===undefined||num(a.distance))&&(a.effort===undefined||(num(a.effort)&&a.effort>=1&&a.effort<=10))&&str(a.note)&&(a.heartRate===undefined||(num(a.heartRate)&&a.heartRate>0))&&(a.pullups===undefined||(num(a.pullups)&&Number.isInteger(a.pullups)))&&(a.continuousSwim===undefined||num(a.continuousSwim))&&(a.benchmark===undefined||['5k','10k','half'].includes(String(a.benchmark)))&&(a.benchmarkMinutes===undefined||(num(a.benchmarkMinutes)&&a.benchmarkMinutes>0&&a.benchmarkMinutes<=a.minutes))&&(a.planKey===undefined||(str(a.planKey)&&/^\d{4}-\d{2}-\d{2}:[a-zA-Z0-9-]+$/.test(a.planKey)))&&(a.adapted===undefined||typeof a.adapted==='boolean')&&(a.completedMilestones===undefined||(Array.isArray(a.completedMilestones)&&a.completedMilestones.every(str))))) throw new Error('Activité invalide.');
   if(!x.goals.every(g=>obj(g)&&str(g.id)&&str(g.title)&&str(g.unit)&&(sport(g.category)||g.category==='Projet')&&nullable(g.baseline)&&nullable(g.current)&&num(g.target)&&g.target>0&&(g.direction==='up'||g.direction==='down'))) throw new Error('Objectif invalide.');
   if(!x.measurements.every(m=>obj(m)&&date(m.date)&&str(m.goalId)&&num(m.value))) throw new Error('Mesure invalide.');
   if(!x.events.every(e=>obj(e)&&str(e.id)&&str(e.title)&&str(e.date)&&(e.date===''||date(e.date))&&str(e.month)&&/^\d{4}-(0[1-9]|1[0-2])$/.test(e.month)&&typeof e.done==='boolean')) throw new Error('Compétition invalide.');
@@ -66,4 +66,53 @@ export function monthly(data:HybridData,year:string) {
     return {month:i+1,sessions:rows.length,minutes:rows.reduce((n,a)=>n+a.minutes,0),
       sports:SPORTS.map(s=>({sport:s,minutes:rows.filter(a=>a.sport===s).reduce((n,a)=>n+a.minutes,0),distance:rows.filter(a=>a.sport===s).reduce((n,a)=>n+(a.distance||0),0)}))};
   });
+}
+
+/** Use recorded results, never extrapolate a race time from average pace. */
+export function activityMeasurements(a:Activity):Measurement[]{
+  const results:Measurement[]=[];
+  const push=(ids:string[],value:number)=>{for(const goalId of ids)results.push({goalId,date:a.date,value,activityId:a.id});};
+  if(a.sport==='Course'){
+    if(a.distance!==undefined&&a.distance>15)push(['first15'],1);
+    const min=a.benchmarkMinutes;
+    const required=a.benchmark==='5k'?5:a.benchmark==='10k'?10:a.benchmark==='half'?21.0975:Infinity;
+    if(min!==undefined&&min>0&&min<=a.minutes&&a.distance!==undefined&&a.distance+0.000001>=required){
+      if(a.benchmark==='5k')push(['run5'],min);
+      if(a.benchmark==='10k'){push(['run10'],min);if(min<60)push(['subhour'],1);}
+      if(a.benchmark==='half')push(['half','half110'],min);
+    }
+  }
+  if(a.sport==='Vélo'&&a.distance!==undefined)push(['bike','bike60'],a.distance);
+  if(a.sport==='Natation'&&a.continuousSwim!==undefined&&a.distance!==undefined&&a.continuousSwim<=a.distance)push(['swim100','swim','swim1500'],a.continuousSwim);
+  if(a.sport==='Force'&&a.pullups!==undefined){push(['pull','pull2','pull10'],a.pullups);if(a.pullups>=1)push(['firstpull'],1);}
+  for(const milestone of a.completedMilestones||[])if(['firsthalf','secondhalf','tri','brick','lessons'].includes(milestone))push([milestone],1);
+  return results;
+}
+/** Recalculate from source activities, so removing one also removes its derived records. */
+export function withActivityIndicators(data:HybridData):HybridData {
+  const derived=data.activities.flatMap(activityMeasurements);
+  const known=new Set(data.goals.map(g=>g.id));
+  const measurements=[...data.measurements.filter(m=>!m.activityId),...derived.filter(m=>known.has(m.goalId))];
+  const goals=data.goals.map(g=>{
+    const candidates=derived.filter(m=>m.goalId===g.id).map(m=>m.value);
+    if(!candidates.length)return g;
+    if(g.current!==null)candidates.push(g.current);
+    const current=g.direction==='up'?Math.max(...candidates):Math.min(...candidates);
+    return {...g,current};
+  });
+  const plan:PlanRecords={...data.plan};
+  for(const a of data.activities){
+    if(!a.planKey)continue;
+    const existing=plan[a.planKey]||{};
+    if(!existing.status)plan[a.planKey]={...existing,status:a.adapted?'adapted':'done'};
+  }
+  return {...data,goals,measurements,plan};
+}
+export function activityRate(a:Activity):string {
+  if(!a.distance||a.minutes<=0)return '—';
+  if(a.sport==='Vélo')return (a.distance/(a.minutes/60)).toFixed(1)+' km/h';
+  const pace=a.sport==='Natation'?a.minutes*60/(a.distance/100):a.minutes*60/a.distance;
+  if(a.sport==='Force')return '—';
+  const sec=Math.round(pace);
+  return Math.floor(sec/60)+"′"+String(sec%60).padStart(2,'0')+"″/"+(a.sport==='Natation'?'100 m':'km');
 }
