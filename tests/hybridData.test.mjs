@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { emptyData, goalProgress, monthly, parseData, withActivityIndicators, sportSummary, activityRate, withCompetitionCalendar } from '../src/store/hybridData.ts';
+import { emptyData, goalProgress, monthly, parseData, withActivityIndicators, sportSummary, activityRate, withCompetitionCalendar, withCompetitionGoals } from '../src/store/hybridData.ts';
 test('gauge for increasing and decreasing targets',()=>{
  const g={id:'g',title:'Test',category:'Force',unit:'rep',baseline:1,current:3,target:5,direction:'up'};
  assert.equal(goalProgress(g),50);
@@ -39,7 +39,8 @@ test('one linked result updates all derived metrics and can be corrected or remo
  assert.equal(sportSummary(input.activities,'2027-01-01','2027-12-31').runKm,10);
  assert.equal(withActivityIndicators({...input,activities:[{...a,adapted:true}]}).plan[a.planKey].status,'adapted');
  assert.equal(withActivityIndicators({...input,activities:[]}).goals.find(g=>g.id==='run10').current,null);
- assert.equal(withActivityIndicators({...input,activities:[{...a,benchmark:undefined,benchmarkMinutes:undefined}]}).goals.find(g=>g.id==='run10').current,null);
+ assert.equal(withActivityIndicators({...input,activities:[{...a,benchmark:undefined,benchmarkMinutes:undefined}]}).goals.find(g=>g.id==='run10').current,55);
+ assert.equal(withActivityIndicators({...input,activities:[{...a,distance:11,benchmark:undefined,benchmarkMinutes:undefined}]}).goals.find(g=>g.id==='run10').current,null);
 });
 test('force and swimming metrics reflect only reported sets and continuous distance',()=>{
  const d=emptyData();
@@ -61,4 +62,15 @@ test('2027 competition preset updates legacy placeholders once and preserves use
  const edited={...result,events:result.events.filter(e=>e.id!=='urban-tours')};
  assert.deepEqual(withCompetitionCalendar(edited),edited);
  assert.deepEqual(parseData(JSON.parse(JSON.stringify(result))),result);
+});
+
+test('race-linked activity establishes official result and milestone; generic profiles have no race preset',()=>{
+ const d=withCompetitionGoals(withCompetitionCalendar(emptyData()));
+ assert.equal(emptyData().events.length,0);
+ const a={id:'race',date:'2027-05-23',sport:'Course',minutes:49.5,distance:10.12,note:'',eventId:'adidas-10k'};
+ const v=withActivityIndicators({...d,activities:[a]});
+ assert.equal(v.events.find(e=>e.id==='adidas-10k').done,true);
+ assert.equal(v.goals.find(g=>g.id==='run10').current,49.5);
+ assert.equal(v.goals.find(g=>g.id==='adidas-finish').current,1);
+ assert.equal(withActivityIndicators(d).events.find(e=>e.id==='adidas-10k').done,false);
 });
