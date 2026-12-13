@@ -4,12 +4,12 @@ export type StrengthSet = {exercise:string; reps:number; weight:number};
 export type Activity = { id:string; date:string; sport:Sport; minutes:number; distance?:number; effort?:number; note:string; heartRate?:number; pullups?:number; continuousSwim?:number; benchmark?:'5k'|'10k'|'half'; benchmarkMinutes?:number; planKey?:string; adapted?:boolean; completedMilestones?:string[]; strengthSets?:StrengthSet[] };
 export type Goal = { id:string; title:string; category:Sport|'Projet'; unit:string; baseline:number|null; current:number|null; target:number; direction:'up'|'down'; achieved?:boolean };
 export type Measurement = { date:string; goalId:string; value:number; activityId?:string };
-export type Event = { id:string; title:string; date:string; month:string; done:boolean };
+export type Event = { id:string; title:string; date:string; month:string; done:boolean; tentative?:boolean };
 export type PlanStatus = 'done'|'adapted'|'missed';
 export type PlanEdit = { title:string; minutes:number; day:number; sport:Sport|'Repos'; distanceKm?:number; advice?:string };
 export type PlanRecord = { status?:PlanStatus; edit?:PlanEdit; note?:string };
 export type PlanRecords = Record<string,PlanRecord>;
-export type HybridData = { version:1; activities:Activity[]; goals:Goal[]; measurements:Measurement[]; events:Event[]; plan?:PlanRecords };
+export type HybridData = { version:1; activities:Activity[]; goals:Goal[]; measurements:Measurement[]; events:Event[]; plan?:PlanRecords; competitionPreset?:1 };
 export const defaultGoals: Goal[] = [
   {id:'run10',title:'10 km',category:'Course',unit:'min',baseline:null,current:null,target:50,direction:'down'},
   {id:'half',title:'Semi-marathon',category:'Course',unit:'min',baseline:null,current:null,target:115,direction:'down'},
@@ -24,8 +24,34 @@ export const defaultGoals: Goal[] = [
   {id:'brick',title:'Réaliser un enchaînement vélo-course',category:'Projet',unit:'',baseline:0,current:0,target:1,direction:'up'},
   {id:'lessons',title:'Commencer les cours de natation',category:'Projet',unit:'',baseline:0,current:0,target:1,direction:'up'},
 ];
+// Public race-calendar template, not registration or personal results.
+const competitionCalendar2027: Event[]=[
+ {id:'march-half',title:'Semi-marathon découverte · sans chrono',date:'2027-03-07',month:'2027-03',done:false},
+ {id:'urban-tours',title:'Urban Trail de Tours · distance à choisir',date:'2027-03-14',month:'2027-03',done:false},
+ {id:'may-half',title:'Semi-marathon de Saumur',date:'2027-05-16',month:'2027-05',done:false},
+ {id:'adidas-10k',title:'Adidas 10K Paris',date:'2027-05-23',month:'2027-05',done:false},
+ {id:'aug-tri',title:'Triathlon de Veigné · week-end 28–29 août, format à choisir',date:'2027-08-28',month:'2027-08',done:false,tentative:true}
+];
+export function withCompetitionCalendar(data:HybridData):HybridData {
+ if(data.competitionPreset===1)return data;
+ const events=data.events.map(e=>({...e}));
+ const norm=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ for(const race of competitionCalendar2027){
+   const match=events.findIndex(e=>e.id===race.id||(
+    e.month===race.month&&(
+     race.id==='march-half'&&norm(e.title).includes('semi')||
+     race.id==='may-half'&&norm(e.title).includes('semi')||
+     race.id==='aug-tri'&&norm(e.title).includes('triathlon')||
+     race.id==='adidas-10k'&&norm(e.title).includes('adidas')||
+     race.id==='urban-tours'&&norm(e.title).includes('urban trail')&&norm(e.title).includes('tours')
+   )));
+   if(match<0)events.push({...race});
+   else if(!events[match].done){const old=events[match];events[match]={...old,...race,id:old.id,done:old.done};}
+ }
+ return {...data,events,competitionPreset:1};
+}
 export function emptyData(): HybridData {
-  return {version:1,activities:[],goals:defaultGoals.map(g=>({...g})),measurements:[],events:[]};
+  return withCompetitionCalendar({version:1,activities:[],goals:defaultGoals.map(g=>({...g})),measurements:[],events:[]});
 }
 export function localDate(d=new Date()) {
   return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
@@ -49,7 +75,7 @@ export function parseData(x:unknown):HybridData {
   if(!x.activities.every(a=>obj(a)&&str(a.id)&&date(a.date)&&sport(a.sport)&&num(a.minutes)&&a.minutes>0&&(a.distance===undefined||num(a.distance))&&(a.effort===undefined||(num(a.effort)&&a.effort>=1&&a.effort<=10))&&str(a.note)&&(a.heartRate===undefined||(num(a.heartRate)&&a.heartRate>0))&&(a.pullups===undefined||(num(a.pullups)&&Number.isInteger(a.pullups)))&&(a.continuousSwim===undefined||num(a.continuousSwim))&&(a.benchmark===undefined||['5k','10k','half'].includes(String(a.benchmark)))&&(a.benchmarkMinutes===undefined||(num(a.benchmarkMinutes)&&a.benchmarkMinutes>0&&a.benchmarkMinutes<=a.minutes))&&(a.planKey===undefined||(str(a.planKey)&&/^\d{4}-\d{2}-\d{2}:[a-zA-Z0-9-]+$/.test(a.planKey)))&&(a.adapted===undefined||typeof a.adapted==='boolean')&&(a.strengthSets===undefined||(Array.isArray(a.strengthSets)&&a.strengthSets.every(s=>obj(s)&&str(s.exercise)&&num(s.reps)&&Number.isInteger(s.reps)&&s.reps>0&&num(s.weight))))&&(a.completedMilestones===undefined||(Array.isArray(a.completedMilestones)&&a.completedMilestones.every(str))))) throw new Error('Activité invalide.');
   if(!x.goals.every(g=>obj(g)&&str(g.id)&&str(g.title)&&str(g.unit)&&(sport(g.category)||g.category==='Projet')&&nullable(g.baseline)&&nullable(g.current)&&num(g.target)&&g.target>0&&(g.direction==='up'||g.direction==='down'))) throw new Error('Objectif invalide.');
   if(!x.measurements.every(m=>obj(m)&&date(m.date)&&str(m.goalId)&&num(m.value))) throw new Error('Mesure invalide.');
-  if(!x.events.every(e=>obj(e)&&str(e.id)&&str(e.title)&&str(e.date)&&(e.date===''||date(e.date))&&str(e.month)&&/^\d{4}-(0[1-9]|1[0-2])$/.test(e.month)&&typeof e.done==='boolean')) throw new Error('Compétition invalide.');
+  if(!x.events.every(e=>obj(e)&&str(e.id)&&str(e.title)&&str(e.date)&&(e.date===''||date(e.date))&&str(e.month)&&/^\d{4}-(0[1-9]|1[0-2])$/.test(e.month)&&typeof e.done==='boolean'&&(e.tentative===undefined||typeof e.tentative==='boolean'))) throw new Error('Compétition invalide.');
   if(x.plan!==undefined && (!obj(x.plan)||!Object.entries(x.plan).every(([k,r])=>/^\d{4}-\d{2}-\d{2}:[a-zA-Z0-9-]+$/.test(k)&&obj(r)&&(r.status===undefined||['done','adapted','missed'].includes(String(r.status)))&&(r.note===undefined||str(r.note))&&(r.edit===undefined||(obj(r.edit)&&str(r.edit.title)&&num(r.edit.minutes)&&num(r.edit.day)&&Number.isInteger(r.edit.day)&&r.edit.day<=6&&(sport(r.edit.sport)||r.edit.sport==='Repos')&&(r.edit.distanceKm===undefined||num(r.edit.distanceKm))&&(r.edit.advice===undefined||str(r.edit.advice))))))) throw new Error('Planning invalide.');
   const ids=(list: {id:string}[])=>new Set(list.map(a=>a.id)).size===list.length;
   const data=x as unknown as HybridData;
@@ -58,7 +84,7 @@ export function parseData(x:unknown):HybridData {
 }
 export function readData(key:string):HybridData {
   const raw=localStorage.getItem(key);
-  return raw?parseData(JSON.parse(raw)):emptyData();
+  return raw?withCompetitionCalendar(parseData(JSON.parse(raw))):emptyData();
 }
 export function monthly(data:HybridData,year:string) {
   return Array.from({length:12},(_,i)=>{
