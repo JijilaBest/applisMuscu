@@ -67,12 +67,12 @@ const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab, curr
             }}
           >
             <Home size={22} />
-            <span style={{ fontSize: '0.7rem', fontWeight: 500 }}>Accueil</span>
+            <span style={{ fontSize: '0.7rem', fontWeight: 500 }}>Muscu</span>
           </button>
 
           <button onClick={() => setActiveTab('hybrid')} style={{display:'flex',flexDirection:'column',alignItems:'center',gap:'0.25rem',color:activeTab === 'hybrid' ? 'var(--primary)' : 'var(--text-muted)'}}>
             <CalendarDays size={22} />
-            <span style={{fontSize:'0.7rem',fontWeight:500}}>Planning</span>
+            <span style={{fontSize:'0.7rem',fontWeight:500}}>Hybrid</span>
           </button>
           <button
             onClick={() => setActiveTab('duel')}
