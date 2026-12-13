@@ -2,15 +2,18 @@ import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { SPORTS, localDate, sportSummary, reportRange, shiftReportPeriod, reportComparisonRange, reportActivities, formatRunTime, runningRecords } from '../store/hybridData';
 import type { Activity, Event, Goal, Measurement, PlanRecords, ReportPeriod } from '../store/hybridData';
+import StrengthReport from './StrengthReport';
+import BodyWeightCard from './BodyWeightCard';
+import type { BodyWeightProps } from './BodyWeightCard';
 import { monday, addDays, plannedSessions, sessionKey } from './HybridPlanner';
 
 const colors={Course:'#15803d',Force:'#9333ea',Vélo:'#2563eb',Natation:'#0891b2'};
 const number=(n:number)=>n.toLocaleString('fr-FR',{maximumFractionDigits:1});
 const duration=(m:number)=>{const t=Math.round(m);return Math.floor(t/60)+' h '+String(t%60).padStart(2,'0')+' min';};
 const shortDate=(d:Date)=>d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
-type Props={period:Extract<ReportPeriod,'week'|'month'>;activities:Activity[];events:Event[];goals:Goal[];measurements:Measurement[];records:PlanRecords;program2027:boolean;onWeek:(d:Date)=>void};
+type Props={period:Extract<ReportPeriod,'week'|'month'>;activities:Activity[];events:Event[];goals:Goal[];measurements:Measurement[];records:PlanRecords;program2027:boolean;onWeek:(d:Date)=>void;bodyWeight:BodyWeightProps};
 
-export default function PeriodReport({period,activities,events,goals,measurements,records,program2027,onWeek}:Props){
+export default function PeriodReport({period,activities,events,goals,measurements,records,program2027,onWeek,bodyWeight}:Props){
  const [anchor,setAnchor]=useState(()=>new Date());
  const today=new Date(),date=localDate(today),range=reportRange(period,anchor),comparison=reportComparisonRange(period,anchor,today);
  const rows=reportActivities(activities,range.from,comparison.current.to);
@@ -55,5 +58,7 @@ export default function PeriodReport({period,activities,events,goals,measurement
   <section className="hy-card"><h3>Volume {period==='week'?'quotidien':'par semaine'}</h3><div className="hy-legend">{SPORTS.map(s=><span key={s}><i style={{background:colors[s]}}/>{s}</span>)}</div>{chart.map(g=><div className="hy-period-chart" key={g.from}><small>{g.label}</small><div className="hy-bar">{g.sports.map(s=><i key={s.sport} title={s.sport+' : '+number(s.minutes)+' min'} style={{width:s.minutes/max*100+'%',background:colors[s.sport]}}/>)}</div><small>{duration(g.sports.reduce((n,s)=>n+s.minutes,0))}</small></div>)}</section>
   {comparison.comparable&&<section className="hy-card"><h3>Comparaison avec la période précédente</h3><small>{comparison.previous.from} → {comparison.previous.to}{currentPeriod?' · même nombre de jours écoulés, dans la limite de la période précédente':''}</small>{summaryItems.slice(0,6).map(m=><div className="hy-between" key={m.label}><span>{m.label}</span><b>{number(m.v)}{m.unit?' '+m.unit:''} / {number(m.p)}{m.unit?' '+m.unit:''}</b><small>{m.p>0?(m.v>m.p?'+':'')+Math.round((m.v-m.p)/m.p*100)+' %':m.v>0?'Pas de référence':'—'}</small></div>)}<small>Une diminution du volume peut correspondre à une récupération ou à un affûtage prévu.</small></section>}
   <section className="hy-card"><h3>Performances de la période</h3>{periodRecords.filter(r=>r.measured||r.estimated).map(r=><div className="hy-between" key={r.id}><b>{r.label}</b><div>{r.measured&&<div>{formatRunTime(r.measured.minutes)} · mesuré</div>}{r.estimated&&<small>{formatRunTime(r.estimated.minutes)} · estimé</small>}</div></div>)}{!periodRecords.some(r=>r.measured||r.estimated)&&<small>Aucun chrono de référence enregistré.</small>}<h4>Mesures des objectifs</h4>{periodMeasurements.length?periodMeasurements.map((m,i)=><div className="hy-between" key={m.date+i}><span>{goals.find(g=>g.id===m.goalId)?.title||m.goalId} · {m.date}</span><b>{number(m.value)} {goals.find(g=>g.id===m.goalId)?.unit}</b></div>):<small>Aucune nouvelle mesure sur cette période.</small>}{relevantEvents.length>0&&<><h4>Compétitions</h4>{relevantEvents.map(e=><div className="hy-between" key={e.id}><span>{e.title} · {e.date}</span><b>{e.resultMinutes?formatRunTime(e.resultMinutes):e.done?'Terminée':e.tentative?'À confirmer':'Prévue'}</b></div>)}</>}</section>
+ <StrengthReport activities={activities} from={range.from} to={comparison.current.to} previous={comparison.comparable?comparison.previous:undefined}/>
+ <BodyWeightCard {...bodyWeight} from={range.from} to={range.to}/>
  </>;
 }
