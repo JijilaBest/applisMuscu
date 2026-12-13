@@ -1,8 +1,6 @@
 import { useState, useEffect } from 'react';
 import Layout from './components/Layout';
 import HybridHub from './components/HybridHub';
-import Dashboard from './components/Dashboard';
-import WorkoutLogger from './components/WorkoutLogger';
 import UserProfile from './components/UserProfile';
 import Duel from './components/Duel';
 import ProfileSelector from './components/ProfileSelector';
@@ -76,9 +74,7 @@ function App() {
         setCurrentUser(null);
       }}
     >
-      {(activeTab === 'hybrid' || activeTab === 'new-session') && <HybridHub key={currentUser.id+':'+activeTab} userId={currentUser.id} history={appUser?.history} initialTab={activeTab === 'new-session' ? 'Journal' : 'Aujourd’hui'} onStrength={()=>setActiveTab('workout')} />}
-      {activeTab === 'dashboard' && <><div className="flex gap-2" style={{flexWrap:'wrap',marginBottom:'1rem'}}><button className="btn-primary" onClick={()=>setActiveTab('workout')}>Nouvelle séance de force</button><button className="btn-secondary" onClick={()=>setActiveTab('hybrid')}>Retour à mon projet</button></div><Dashboard currentUser={currentUser} appUser={appUser} /></>}
-      {activeTab === 'workout' && <WorkoutLogger currentUser={currentUser} appUser={appUser} onSaveWorkout={(s: any) => store.addWorkout(currentUser.id, s)} />}
+      {(activeTab === 'hybrid' || activeTab === 'new-session') && <HybridHub key={currentUser.id+':'+activeTab} userId={currentUser.id} history={appUser?.history} initialTab={activeTab === 'new-session' ? 'Journal' : 'Aujourd’hui'} />}
       {activeTab === 'profile' && (
         <UserProfile 
           currentUser={currentUser} 
