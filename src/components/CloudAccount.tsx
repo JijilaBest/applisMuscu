@@ -1,6 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { supabase } from '../lib/supabase';
 import { useCloudSync } from '../store/cloudSync';
 import { readData, emptyData, parseData } from '../store/hybridData';
 import type { HybridData } from '../store/hybridData';
