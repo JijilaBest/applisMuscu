@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent, ChangeEvent } from 'react';
-import HybridPlanner, { monday, plannedSessions, sessionAdvice, legacyPlan, sessionKey } from './HybridPlanner';
+import HybridPlanner, { monday, plannedSessions, SessionCard, legacyPlan, sessionKey } from './HybridPlanner';
 import { SPORTS, emptyData, readData, parseData, localDate, goalProgress, monthly } from '../store/hybridData';
 import type { Activity, Event, Goal, HybridData, Sport, Measurement, PlanRecord } from '../store/hybridData';
 import type { WorkoutSession } from '../types';
@@ -122,7 +122,7 @@ export default function HybridHub({userId,history=[],initialTab='Aujourd’hui',
     <div className="hy-tabs" aria-label="Navigation hybride">{tabs.map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</div>
     {notice&&<p role="status" className="hy-notice">{notice}</p>}
     {tab==='Aujourd’hui'&&<>
-      <section className="hy-card"><small>{today.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</small><h3>Ta séance du jour</h3>{planned.length?planned.map(s=><div key={s.id} className="hy-today"><b>{s.title}</b><span>{s.sport==='Repos'?'Repos':s.minutes+' min indicatives'}{s.distanceKm!==undefined?' · '+s.distanceKm+' km':''}</span><small style={{width:'100%'}}>{sessionAdvice(s)}</small>{s.sport!=='Repos'&&<small>Statut : {records[sessionKey(monday(today),s.id)]?.status ? ({done:'Réalisée',adapted:'Adaptée',missed:'Non réalisée'} as const)[records[sessionKey(monday(today),s.id)].status!] : 'À renseigner'}</small>}</div>):<p>Aucune séance prévue.</p>}
+      <section className="hy-card"><small>{today.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</small><h3>Ta séance du jour</h3>{planned.length?planned.map(s=><SessionCard key={sessionKey(monday(today),s.id)} s={s} start={monday(today)} records={records} onRecord={recordSession}/>):<p>Aucune séance prévue.</p>}
         <label className="hy-field">Comment te sens-tu ?<select value={energy} onChange={e=>setEnergy(e.target.value)}><option value="normal">En forme</option><option value="tired">Fatiguée / courbatures</option><option value="unwell">Malade ou symptômes inhabituels</option></select></label>
         <p className="hy-guide">{energy==='unwell'?'Arrête ou reporte la séance. Si symptômes inhabituels, demande un avis médical ; urgence si douleur thoracique, malaise ou essoufflement sévère.':energy==='tired'?'Choisis un effort facile, réduis la durée ou prends du repos. Ne rattrape pas les séances manquées.':'Respecte le contenu prévu, échauffe-toi et garde un effort contrôlé. Le programme reste adaptable.'}</p>
         <div className="hy-actions"><button className="hy-button hy-primary" onClick={()=>setTab('Planning')}>Voir ma semaine</button><button className="hy-button" onClick={()=>setTab('Journal')}>Saisir une séance</button></div></section>
