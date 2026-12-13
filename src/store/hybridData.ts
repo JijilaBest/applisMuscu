@@ -63,7 +63,7 @@ export function withCompetitionGoals(data:HybridData):HybridData {
  return {...data,goals,goalsPreset:1};
 }
 export function emptyData(): HybridData {
-  return withCompetitionGoals(withCompetitionCalendar({version:1,activities:[],goals:defaultGoals.map(g=>({...g})),measurements:[],events:[]}));
+  return {version:1,activities:[],goals:defaultGoals.filter(g=>!['urban-finish','adidas-finish','firsthalf','secondhalf','tri'].includes(g.id)).map(g=>({...g})),measurements:[],events:[]};
 }
 export function localDate(d=new Date()) {
   return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
@@ -96,7 +96,9 @@ export function parseData(x:unknown):HybridData {
 }
 export function readData(key:string):HybridData {
   const raw=localStorage.getItem(key);
-  return raw?withCompetitionGoals(withCompetitionCalendar(parseData(JSON.parse(raw)))):emptyData();
+  if(!raw)return emptyData();
+  const saved=parseData(JSON.parse(raw));
+  return saved.competitionPreset===1||saved.events.some(e=>/saumur|veign[ée]|adidas|urban trail de tours/i.test(e.title))?withCompetitionGoals(withCompetitionCalendar(saved)):saved;
 }
 export function monthly(data:HybridData,year:string) {
   return Array.from({length:12},(_,i)=>{
@@ -150,13 +152,14 @@ export function withActivityIndicators(data:HybridData):HybridData {
     }
   }
   const known=new Set(data.goals.map(g=>g.id));
-  const measurements=[...data.measurements.filter(m=>!m.activityId),...derived.filter(m=>known.has(m.goalId))];
+  const measurements=[...data.measurements.filter(m=>!m.activityId),...derived.filter(m=>known.has(m.goalId))].filter((m,i,arr)=>arr.findIndex(x=>x.goalId===m.goalId&&x.date===m.date&&x.value===m.value)===i);
   const goals=data.goals.map(g=>{
-    const candidates=derived.filter(m=>m.goalId===g.id).map(m=>m.value);
+    const rows=derived.filter(m=>m.goalId===g.id).sort((a,b)=>a.date.localeCompare(b.date));
+    const candidates=rows.map(m=>m.value);
     if(!candidates.length)return g;
     if(g.current!==null)candidates.push(g.current);
     const current=g.direction==='up'?Math.max(...candidates):Math.min(...candidates);
-    return {...g,current};
+    return {...g,baseline:g.baseline??rows[0].value,current};
   });
   const plan:PlanRecords={...data.plan};
   for(const a of data.activities){
