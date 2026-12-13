@@ -14,7 +14,7 @@ export type PlanStatus = 'done'|'adapted'|'missed';
 export type PlanEdit = { title:string; minutes:number; day:number; sport:Sport|'Repos'; distanceKm?:number; advice?:string };
 export type PlanRecord = { status?:PlanStatus; edit?:PlanEdit; note?:string };
 export type PlanRecords = Record<string,PlanRecord>;
-export type HybridData = { version:1; activities:Activity[]; goals:Goal[]; measurements:Measurement[]; events:Event[]; plan?:PlanRecords; competitionPreset?:1; goalsPreset?:1; milestonesPreset?:1; bodyWeights?:BodyWeight[]; bodyWeightTarget?:number };
+export type HybridData = { version:1; activities:Activity[]; goals:Goal[]; measurements:Measurement[]; events:Event[]; plan?:PlanRecords; competitionPreset?:1; goalsPreset?:1; milestonesPreset?:1; performancePreset?:1; bodyWeights?:BodyWeight[]; bodyWeightTarget?:number };
 export const defaultGoals: Goal[] = [
   {id:'run5',title:'Record 5 km',category:'Course',unit:'min',baseline:null,current:null,target:25,direction:'down'},
   {id:'half110',title:'Challenge semi-marathon · 1 h 50',category:'Course',unit:'min',baseline:null,current:null,target:110,direction:'down'},
@@ -60,12 +60,12 @@ export function withCompetitionCalendar(data:HybridData):HybridData {
  return {...data,events,competitionPreset:1};
 }
 export function withCompetitionGoals(data:HybridData):HybridData {
- if(data.goalsPreset===1)return withGoalMilestones(data);
+ if(data.goalsPreset===1)return withPerformanceGoals(withGoalMilestones(data));
  const goals=[...data.goals];
  for(const g of defaultGoals.filter(g=>['run5','half110','urban-finish','adidas-finish','run10','half','firsthalf','secondhalf','tri'].includes(g.id))){
    if(!goals.some(x=>x.id===g.id))goals.push({...g});
  }
- return withGoalMilestones({...data,goals,goalsPreset:1});
+ return withPerformanceGoals(withGoalMilestones({...data,goals,goalsPreset:1}));
 }
 // Optional planning targets for the 2027 programme; no personal performances.
 const goalSchedule:Record<string,{due:string;steps:[string,number][]}>={
@@ -77,6 +77,7 @@ const goalSchedule:Record<string,{due:string;steps:[string,number][]}>={
  pull2:{due:'2027-03-31',steps:[]},
  pull10:{due:'2027-12-31',steps:[['2027-03-31',3],['2027-06-30',5],['2027-09-30',7]]},
  bike:{due:'2027-08-31',steps:[['2027-03-31',20],['2027-06-30',30]]},
+ longrun:{due:'2027-12-31',steps:[['2027-03-01',15],['2027-06-30',16]]},
  bike60:{due:'2027-12-31',steps:[['2027-06-30',30],['2027-08-31',40]]},
  swim100:{due:'2027-04-30',steps:[]},
  swim:{due:'2027-08-31',steps:[['2027-04-30',100],['2027-05-31',300],['2027-07-31',500]]},
@@ -99,6 +100,17 @@ export function withGoalMilestones(data:HybridData):HybridData {
    return {...g,dueDate,milestones:g.milestones??steps.map(([date,target],i)=>({id:'step-'+g.id+'-'+i,date,target}))};
  });
  return {...data,goals,milestonesPreset:1};
+}
+export function withPerformanceGoals(data:HybridData):HybridData {
+ if(data.performancePreset===1)return data;
+ const candidates:Goal[]=[
+  {id:'bike60',title:'Challenge vélo · 60 km',category:'Vélo',unit:'km',baseline:null,current:null,target:60,direction:'up'},
+  {id:'longrun',title:'Distance maximale en course',category:'Course',unit:'km',baseline:null,current:null,target:18,direction:'up'},
+  {id:'swim100',title:'Premiers 100 m sans pause',category:'Natation',unit:'m',baseline:null,current:null,target:100,direction:'up'}
+ ];
+ const added=candidates.filter(g=>!data.goals.some(x=>x.id===g.id));
+ const dated=withGoalMilestones({...data,goals:added,milestonesPreset:undefined}).goals;
+ return {...data,goals:[...data.goals,...dated],performancePreset:1};
 }
 export function milestoneProgress(goal:Goal,step:GoalMilestone,measurements:Measurement[],today=localDate()){
  const achieved=(value:number)=>goal.direction==='up'?value>=step.target:value<=step.target;
@@ -170,7 +182,7 @@ export function activityMeasurements(a:Activity):Measurement[]{
   const results:Measurement[]=[];
   const push=(ids:string[],value:number)=>{for(const goalId of ids)results.push({goalId,date:a.date,value,activityId:a.id});};
   if(a.sport==='Course'){
-    if(a.distance!==undefined&&a.distance>15)push(['first15'],1);
+    if(a.distance!==undefined){push(['longrun'],a.distance);if(a.distance>15)push(['first15'],1);}
     const benchmark=a.benchmark||fullDistanceBenchmark(a.distance);
     const min=a.benchmark?a.benchmarkMinutes:a.minutes;
     const required=benchmark==='5k'?5:benchmark==='10k'?10:benchmark==='half'?21.0975:Infinity;
