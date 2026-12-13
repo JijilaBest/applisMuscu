@@ -4,7 +4,11 @@ export type Activity = { id:string; date:string; sport:Sport; minutes:number; di
 export type Goal = { id:string; title:string; category:Sport|'Projet'; unit:string; baseline:number|null; current:number|null; target:number; direction:'up'|'down'; achieved?:boolean };
 export type Measurement = { date:string; goalId:string; value:number };
 export type Event = { id:string; title:string; date:string; month:string; done:boolean };
-export type HybridData = { version:1; activities:Activity[]; goals:Goal[]; measurements:Measurement[]; events:Event[] };
+export type PlanStatus = 'done'|'adapted'|'missed';
+export type PlanEdit = { title:string; minutes:number; day:number; sport:Sport|'Repos'; distanceKm?:number; advice?:string };
+export type PlanRecord = { status?:PlanStatus; edit?:PlanEdit; note?:string };
+export type PlanRecords = Record<string,PlanRecord>;
+export type HybridData = { version:1; activities:Activity[]; goals:Goal[]; measurements:Measurement[]; events:Event[]; plan?:PlanRecords };
 export const defaultGoals: Goal[] = [
   {id:'run10',title:'10 km',category:'Course',unit:'min',baseline:null,current:null,target:50,direction:'down'},
   {id:'half',title:'Semi-marathon',category:'Course',unit:'min',baseline:null,current:null,target:115,direction:'down'},
@@ -45,6 +49,7 @@ export function parseData(x:unknown):HybridData {
   if(!x.goals.every(g=>obj(g)&&str(g.id)&&str(g.title)&&str(g.unit)&&(sport(g.category)||g.category==='Projet')&&nullable(g.baseline)&&nullable(g.current)&&num(g.target)&&g.target>0&&(g.direction==='up'||g.direction==='down'))) throw new Error('Objectif invalide.');
   if(!x.measurements.every(m=>obj(m)&&date(m.date)&&str(m.goalId)&&num(m.value))) throw new Error('Mesure invalide.');
   if(!x.events.every(e=>obj(e)&&str(e.id)&&str(e.title)&&str(e.date)&&(e.date===''||date(e.date))&&str(e.month)&&/^\d{4}-(0[1-9]|1[0-2])$/.test(e.month)&&typeof e.done==='boolean')) throw new Error('Compétition invalide.');
+  if(x.plan!==undefined && (!obj(x.plan)||!Object.entries(x.plan).every(([k,r])=>/^\d{4}-\d{2}-\d{2}:[a-zA-Z0-9-]+$/.test(k)&&obj(r)&&(r.status===undefined||['done','adapted','missed'].includes(String(r.status)))&&(r.note===undefined||str(r.note))&&(r.edit===undefined||(obj(r.edit)&&str(r.edit.title)&&num(r.edit.minutes)&&num(r.edit.day)&&Number.isInteger(r.edit.day)&&r.edit.day<=6&&(sport(r.edit.sport)||r.edit.sport==='Repos')&&(r.edit.distanceKm===undefined||num(r.edit.distanceKm))&&(r.edit.advice===undefined||str(r.edit.advice))))))) throw new Error('Planning invalide.');
   const ids=(list: {id:string}[])=>new Set(list.map(a=>a.id)).size===list.length;
   const data=x as unknown as HybridData;
   if(!ids(data.activities)||!ids(data.goals)||!ids(data.events)) throw new Error('Identifiants en double.');
