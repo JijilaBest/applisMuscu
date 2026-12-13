@@ -1,7 +1,7 @@
 export const SPORTS = ['Course','Force','Vélo','Natation'] as const;
 export type Sport = typeof SPORTS[number];
 export type StrengthSet = {exercise:string; reps:number; weight:number};
-export type Activity = { id:string; date:string; sport:Sport; minutes:number; distance?:number; effort?:number; note:string; heartRate?:number; pullups?:number; continuousSwim?:number; benchmark?:'5k'|'10k'|'half'; benchmarkMinutes?:number; planKey?:string; adapted?:boolean; completedMilestones?:string[]; strengthSets?:StrengthSet[] };
+export type Activity = { id:string; date:string; sport:Sport; minutes:number; distance?:number; effort?:number; note:string; heartRate?:number; pullups?:number; continuousSwim?:number; benchmark?:'5k'|'10k'|'half'; benchmarkMinutes?:number; planKey?:string; adapted?:boolean; completedMilestones?:string[]; strengthSets?:StrengthSet[]; eventId?:string };
 export type Goal = { id:string; title:string; category:Sport|'Projet'; unit:string; baseline:number|null; current:number|null; target:number; direction:'up'|'down'; achieved?:boolean };
 export type Measurement = { date:string; goalId:string; value:number; activityId?:string };
 export type Event = { id:string; title:string; date:string; month:string; done:boolean; tentative?:boolean; resultMinutes?:number; distanceKm?:number };
@@ -84,7 +84,7 @@ const date=(x:unknown):x is string=>str(x)&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&!Numb
 const sport=(x:unknown)=>SPORTS.some(s=>s===x);
 export function parseData(x:unknown):HybridData {
   if(!obj(x)||x.version!==1||!Array.isArray(x.activities)||!Array.isArray(x.goals)||!Array.isArray(x.measurements)||!Array.isArray(x.events)) throw new Error('Format de sauvegarde invalide.');
-  if(!x.activities.every(a=>obj(a)&&str(a.id)&&date(a.date)&&sport(a.sport)&&num(a.minutes)&&a.minutes>0&&(a.distance===undefined||num(a.distance))&&(a.effort===undefined||(num(a.effort)&&a.effort>=1&&a.effort<=10))&&str(a.note)&&(a.heartRate===undefined||(num(a.heartRate)&&a.heartRate>0))&&(a.pullups===undefined||(num(a.pullups)&&Number.isInteger(a.pullups)))&&(a.continuousSwim===undefined||num(a.continuousSwim))&&(a.benchmark===undefined||['5k','10k','half'].includes(String(a.benchmark)))&&(a.benchmarkMinutes===undefined||(num(a.benchmarkMinutes)&&a.benchmarkMinutes>0&&a.benchmarkMinutes<=a.minutes))&&(a.planKey===undefined||(str(a.planKey)&&/^\d{4}-\d{2}-\d{2}:[a-zA-Z0-9-]+$/.test(a.planKey)))&&(a.adapted===undefined||typeof a.adapted==='boolean')&&(a.strengthSets===undefined||(Array.isArray(a.strengthSets)&&a.strengthSets.every(s=>obj(s)&&str(s.exercise)&&num(s.reps)&&Number.isInteger(s.reps)&&s.reps>0&&num(s.weight))))&&(a.completedMilestones===undefined||(Array.isArray(a.completedMilestones)&&a.completedMilestones.every(str))))) throw new Error('Activité invalide.');
+  if(!x.activities.every(a=>obj(a)&&str(a.id)&&date(a.date)&&sport(a.sport)&&num(a.minutes)&&a.minutes>0&&(a.distance===undefined||num(a.distance))&&(a.effort===undefined||(num(a.effort)&&a.effort>=1&&a.effort<=10))&&str(a.note)&&(a.heartRate===undefined||(num(a.heartRate)&&a.heartRate>0))&&(a.pullups===undefined||(num(a.pullups)&&Number.isInteger(a.pullups)))&&(a.continuousSwim===undefined||num(a.continuousSwim))&&(a.benchmark===undefined||['5k','10k','half'].includes(String(a.benchmark)))&&(a.benchmarkMinutes===undefined||(num(a.benchmarkMinutes)&&a.benchmarkMinutes>0&&a.benchmarkMinutes<=a.minutes))&&(a.planKey===undefined||(str(a.planKey)&&/^\d{4}-\d{2}-\d{2}:[a-zA-Z0-9-]+$/.test(a.planKey)))&&(a.adapted===undefined||typeof a.adapted==='boolean')&&(a.eventId===undefined||str(a.eventId))&&(a.strengthSets===undefined||(Array.isArray(a.strengthSets)&&a.strengthSets.every(s=>obj(s)&&str(s.exercise)&&num(s.reps)&&Number.isInteger(s.reps)&&s.reps>0&&num(s.weight))))&&(a.completedMilestones===undefined||(Array.isArray(a.completedMilestones)&&a.completedMilestones.every(str))))) throw new Error('Activité invalide.');
   if(!x.goals.every(g=>obj(g)&&str(g.id)&&str(g.title)&&str(g.unit)&&(sport(g.category)||g.category==='Projet')&&nullable(g.baseline)&&nullable(g.current)&&num(g.target)&&g.target>0&&(g.direction==='up'||g.direction==='down'))) throw new Error('Objectif invalide.');
   if(!x.measurements.every(m=>obj(m)&&date(m.date)&&str(m.goalId)&&num(m.value))) throw new Error('Mesure invalide.');
   if(!x.events.every(e=>obj(e)&&str(e.id)&&str(e.title)&&str(e.date)&&(e.date===''||date(e.date))&&str(e.month)&&/^\d{4}-(0[1-9]|1[0-2])$/.test(e.month)&&typeof e.done==='boolean'&&(e.tentative===undefined||typeof e.tentative==='boolean')&&(e.resultMinutes===undefined||(num(e.resultMinutes)&&e.resultMinutes>0))&&(e.distanceKm===undefined||(num(e.distanceKm)&&e.distanceKm>0)))) throw new Error('Compétition invalide.');
@@ -139,7 +139,8 @@ export function activityMeasurements(a:Activity):Measurement[]{
 /** Recalculate from source activities, so removing one also removes its derived records. */
 export function withActivityIndicators(data:HybridData):HybridData {
   const derived=data.activities.flatMap(activityMeasurements);
-  for(const e of data.events){
+  const events=data.events.map(e=>{const a=data.activities.find(a=>a.eventId===e.id&&a.date===e.date&&a.sport==='Course');return a?{...e,done:true,resultMinutes:a.minutes,distanceKm:a.distance}:e;});
+  for(const e of events){
     if(!e.done)continue;
     const name=e.title.toLowerCase();
     const milestone=name.includes('adidas')?'adidas-finish':name.includes('urban trail')?'urban-finish':name.includes('triathlon')?'tri':name.includes('semi')&&e.month==='2027-03'?'firsthalf':name.includes('semi')&&e.month==='2027-05'?'secondhalf':undefined;
@@ -163,7 +164,7 @@ export function withActivityIndicators(data:HybridData):HybridData {
     const existing=plan[a.planKey]||{};
     plan[a.planKey]={...existing,status:a.adapted?'adapted':'done'};
   }
-  return {...data,goals,measurements,plan};
+  return {...data,goals,measurements,plan,events};
 }
 export function activityRate(a:Activity):string {
   if(!a.distance||a.minutes<=0)return '—';
