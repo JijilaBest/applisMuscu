@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, Swords, User, Plus } from 'lucide-react';
+import { Home, Swords, User, Plus, CalendarDays } from 'lucide-react';
 import type { UserProfile } from '../types';
 
 interface LayoutProps {
@@ -21,7 +21,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab, curr
       <header className="glass-card" style={{ borderRadius: 0, borderTop: 0, borderLeft: 0, borderRight: 0, padding: '1rem', position: 'sticky', top: 0, zIndex: 10, boxShadow: '0 4px 0px #FFC0CB' }}>
         <div className="container flex items-center justify-between">
           <h1 className="text-gradient" style={{ fontSize: '1.8rem' }}>
-            Baddys
+            Hybrid Athlete
           </h1>
           <button onClick={onLogout} className="flex items-center gap-2" style={{ background: 'none', border: 'none', cursor: 'pointer' }} title="Changer de profil">
             <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 500 }}>{currentUser.name.split(' ')[0]}</span>
@@ -70,6 +70,10 @@ const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab, curr
             <span style={{ fontSize: '0.7rem', fontWeight: 500 }}>Accueil</span>
           </button>
 
+          <button onClick={() => setActiveTab('hybrid')} style={{display:'flex',flexDirection:'column',alignItems:'center',gap:'0.25rem',color:activeTab === 'hybrid' ? 'var(--primary)' : 'var(--text-muted)'}}>
+            <CalendarDays size={22} />
+            <span style={{fontSize:'0.7rem',fontWeight:500}}>Planning</span>
+          </button>
           <button
             onClick={() => setActiveTab('duel')}
             style={{
