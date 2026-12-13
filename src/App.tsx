@@ -76,8 +76,8 @@ function App() {
         setCurrentUser(null);
       }}
     >
-      {activeTab === 'hybrid' && <HybridHub key={currentUser.id} userId={currentUser.id} history={appUser?.history} />}
-      {activeTab === 'dashboard' && <Dashboard currentUser={currentUser} appUser={appUser} />}
+      {(activeTab === 'hybrid' || activeTab === 'new-session') && <HybridHub key={currentUser.id+':'+activeTab} userId={currentUser.id} history={appUser?.history} initialTab={activeTab === 'new-session' ? 'Journal' : 'Aujourd’hui'} onStrength={()=>setActiveTab('workout')} />}
+      {activeTab === 'dashboard' && <><div className="flex gap-2" style={{flexWrap:'wrap',marginBottom:'1rem'}}><button className="btn-primary" onClick={()=>setActiveTab('workout')}>Nouvelle séance de force</button><button className="btn-secondary" onClick={()=>setActiveTab('hybrid')}>Retour à mon projet</button></div><Dashboard currentUser={currentUser} appUser={appUser} /></>}
       {activeTab === 'workout' && <WorkoutLogger currentUser={currentUser} appUser={appUser} onSaveWorkout={(s: any) => store.addWorkout(currentUser.id, s)} />}
       {activeTab === 'profile' && (
         <UserProfile 
