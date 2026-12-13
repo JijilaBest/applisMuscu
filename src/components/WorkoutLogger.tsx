@@ -20,12 +20,16 @@ type SessionPhase = 'naming' | 'planning' | 'realisation' | 'summary';
 interface WorkoutLoggerProps {
   currentUser?: UserProfileType;
   appUser?: AppUser;
-  onSaveWorkout?: (session: WorkoutSession) => void;
+  onSaveWorkout?: (session: WorkoutSession) => void | Promise<void>;
 }
 
 const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({ currentUser, appUser, onSaveWorkout }) => {
   const [phase, setPhase] = useState<SessionPhase>('naming');
   const [sessionName, setSessionName] = useState('');
+  const [startedAt,setStartedAt]=useState<number|null>(null);
+  const [actualMinutes,setActualMinutes]=useState('');
+  const [saving,setSaving]=useState(false);
+  const [saveError,setSaveError]=useState('');
 
   // Planning wizard
   const [wizardStep, setWizardStep] = useState<1 | 2 | 3 | 4>(1);
@@ -132,6 +136,7 @@ const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({ currentUser, appUser, onS
   // ---- Start realisation ----
   const startRealisation = () => {
     if (exercises.length === 0) return;
+    setStartedAt(Date.now());
     setPhase('realisation');
   };
 
@@ -213,17 +218,23 @@ const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({ currentUser, appUser, onS
   const allValidated = exercises.length > 0 && exercises.every(e => e.validated);
 
   const finishWorkout = () => {
+    setActualMinutes(String(startedAt===null?0:Math.max(1,Math.round((Date.now()-startedAt)/60000))));
     setPhase('summary');
   };
 
-  const resetAll = () => {
+  const resetAll = async () => {
+    if(saving)return;
+    const duration=Number(actualMinutes);
+    if(!Number.isFinite(duration)||duration<=0){setSaveError('Renseigne la durée réelle de la séance.');return;}
+    setSaving(true);setSaveError('');
+    try {
     // Before resetting, save to store if possible
     if (onSaveWorkout && sessionName.trim() !== '' && exercises.length > 0) {
       const session: WorkoutSession = {
         id: `sess-${Date.now()}`,
         date: new Date().toISOString().substring(0, 10),
         name: sessionName,
-        durationMinutes: 45, // Hardcoded for now
+        durationMinutes: duration,
         exercises: exercises.map((ex, i) => ({
           id: `ex-${Date.now()}-${i}`,
           exercise: ex.exercise,
@@ -237,7 +248,7 @@ const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({ currentUser, appUser, onS
           }))
         }))
       };
-      onSaveWorkout(session);
+      await onSaveWorkout(session);
     }
 
     setPhase('naming');
@@ -245,6 +256,8 @@ const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({ currentUser, appUser, onS
     setExercises([]);
     resetWizard();
     setEditingIndex(null);
+    setStartedAt(null);
+    } catch {setSaveError('Enregistrement impossible. Tes résultats restent affichés, réessaie.');} finally {setSaving(false);}
   };
 
   // ---- Diff helpers ----
@@ -965,7 +978,9 @@ const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({ currentUser, appUser, onS
           </div>
         </div>
 
-        <button className="btn-primary flex justify-center gap-2 items-center" onClick={resetAll} style={{ background: 'var(--success)', borderColor: '#2E8B57', boxShadow: '4px 4px 0px #2E8B57' }}>
+        <label>Durée réelle (minutes)<input type="number" min="1" value={actualMinutes} onChange={e=>setActualMinutes(e.target.value)} style={inputStyle}/></label>
+        {saveError&&<p role="alert">{saveError}</p>}
+        <button disabled={saving} className="btn-primary flex justify-center gap-2 items-center" onClick={resetAll} style={{ background: 'var(--success)', borderColor: '#2E8B57', boxShadow: '4px 4px 0px #2E8B57' }}>
           <CheckCircle size={18} /> Enregistrer & Terminer
         </button>
       </div>
