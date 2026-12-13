@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent, ChangeEvent } from 'react';
 import HybridPlanner, { monday, plannedSessions, SessionCard, legacyPlan, sessionKey } from './HybridPlanner';
-import { SPORTS, emptyData, readData, parseData, localDate, goalProgress, monthly, withActivityIndicators, activityRate } from '../store/hybridData';
+import { SPORTS, emptyData, readData, parseData, localDate, goalProgress, monthly, withActivityIndicators, activityRate, sportSummary } from '../store/hybridData';
 import type { Activity, Event, Goal, HybridData, Sport, Measurement, PlanRecord } from '../store/hybridData';
 import type { WorkoutSession } from '../types';
 import QuickActivity from './QuickActivity';
@@ -89,11 +89,12 @@ export default function HybridHub({userId,history=[],initialTab='Aujourd’hui',
   function changeGoal(g:Goal,date=localDate()){const old=data.goals.find(x=>x.id===g.id);const changed=g.current!==null&&(old?.current!==g.current||!data.measurements.some(m=>m.goalId===g.id&&m.date===date&&m.value===g.current));save({...data,goals:data.goals.map(x=>x.id===g.id?g:x),measurements:changed?[...data.measurements,{date,goalId:g.id,value:g.current!}]:data.measurements});}
   const view=withActivityIndicators(data);
   const records=view.plan||{};
+  const [editingToday,setEditingToday]=useState<string|null>(null);
   const [capture,setCapture]=useState<{link?:ActivityLink;existing?:Activity}|null>(initialTab==='Journal'?{}:null);
-  function recordSession(key:string,record:PlanRecord){save({...data,plan:{...data.plan,[key]:record}});}
+  function recordSession(key:string,record:PlanRecord){const linked=data.activities.find(a=>a.planKey===key);if(linked&&record.status==='missed'){setNotice('Une activité est déjà enregistrée. Supprime-la dans le journal avant de marquer la séance non réalisée.');return;}const activities=linked&&(record.status==='done'||record.status==='adapted')?data.activities.map(a=>a.id===linked.id?{...a,adapted:record.status==='adapted'}:a):data.activities;save({...data,activities,plan:{...data.plan,[key]:record}});}
   function addActivity(a:Activity){return save({...data,activities:[...data.activities.filter(x=>x.id!==a.id),a]});}
   function openCapture(link?:ActivityLink){setCapture({link,existing:link?data.activities.find(a=>a.planKey===link.key):undefined});}
-  function openSession(s:import('./HybridPlanner').Session,start:Date){if(s.sport==='Repos')return;openCapture({key:sessionKey(start,s.id),title:s.title,sport:s.sport,date:localDate(new Date(start.getFullYear(),start.getMonth(),start.getDate()+s.day))});}
+  function openSession(s:import('./HybridPlanner').Session,start:Date){if(s.sport==='Repos')return;openCapture({key:sessionKey(start,s.id),title:s.title,sport:s.sport,minutes:s.minutes,distanceKm:s.distanceKm,date:localDate(new Date(start.getFullYear(),start.getMonth(),start.getDate()+s.day))});}
   function download(){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='hybrid-backup-'+localDate()+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
   async function restore(e:ChangeEvent<HTMLInputElement>){const file=e.target.files?.[0];e.target.value='';if(!file)return;try{if(file.size>20_000_000)throw new Error('Fichier trop volumineux.');const next=parseData(JSON.parse(await file.text()));if(window.confirm('Remplacer le journal hybride, les objectifs et les compétitions de ce profil par cette sauvegarde ? Le journal de musculation reste intact.'))save(next);}catch(err){setNotice(err instanceof Error?err.message:'Import impossible.');}}
   const today=new Date(),date=localDate(today),day=(today.getDay()+6)%7,planned=plannedSessions(monday(today),records).filter(s=>s.day===day);
@@ -102,6 +103,7 @@ export default function HybridHub({userId,history=[],initialTab='Aujourd’hui',
   const next=events.find(e=>!e.done&&(e.date?e.date>=date:e.month>=date.slice(0,7)));
   const existing:Activity[]=history.filter(h=>Number.isFinite(h.durationMinutes)&&h.durationMinutes>0).map(h=>({id:'gym-'+h.id,date:h.date.slice(0,10),sport:'Force',minutes:h.durationMinutes,note:h.name}));
   const combined={...data,activities:[...data.activities,...existing]};
+  const weekStats=sportSummary(combined.activities,localDate(monday(today)),date);
   const totals=monthly(combined,year),max=Math.max(1,...totals.map(m=>m.minutes));
   const yearRows=combined.activities.filter(a=>a.date.startsWith(year+'-'));
   const sum=totals.reduce((n,m)=>n+m.minutes,0);
@@ -114,10 +116,11 @@ export default function HybridHub({userId,history=[],initialTab='Aujourd’hui',
     {notice&&<p role="status" className="hy-notice">{notice}</p>}
     {capture&&<QuickActivity key={capture.existing?.id||capture.link?.key||'new'} link={capture.link} existing={capture.existing} onSave={addActivity} onCancel={()=>setCapture(null)}/>}
     {tab==='Aujourd’hui'&&<>
-      <section className="hy-card"><small>{today.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</small><h3>Ta séance du jour</h3>{planned.length?planned.map(s=><SessionCard key={sessionKey(monday(today),s.id)} s={s} start={monday(today)} records={records} onRecord={recordSession} onCapture={openSession}/>):<p>Aucune séance prévue.</p>}
+      <section className="hy-card"><small>{today.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</small><h3>Ta séance du jour</h3>{planned.length?planned.map(s=>{const k=sessionKey(monday(today),s.id),a=data.activities.find(x=>x.planKey===k);return <div key={k}><SessionCard s={s} start={monday(today)} records={records} onRecord={recordSession}/>{s.sport!=='Repos'&&(a&&editingToday!==k?<div className="hy-card"><strong>Résultats enregistrés ✓</strong><p>{duration(a.minutes)}{a.distance!==undefined?' · '+a.distance+' '+(a.sport==='Natation'?'m':'km'):''}{a.distance?' · '+activityRate(a):''}</p><small>Planning, journal, objectifs et statistiques recalculés.</small><button className="hy-button" onClick={()=>setEditingToday(k)}>Modifier mes résultats</button></div>:(!a&&records[k]?.status==='missed'&&editingToday!==k?<button className="hy-button" onClick={()=>setEditingToday(k)}>Renseigner finalement cette séance</button>:<QuickActivity key={k+':'+(a?.id||'new')} inline link={{key:k,title:s.title,sport:s.sport,date,minutes:s.minutes,distanceKm:s.distanceKm}} existing={a} onSave={v=>{const ok=addActivity(v);if(ok)setEditingToday(null);return ok;}} onCancel={()=>setEditingToday(null)}/>))}</div>;}):<p>Aucune séance prévue.</p>}
         <label className="hy-field">Comment te sens-tu ?<select value={energy} onChange={e=>setEnergy(e.target.value)}><option value="normal">En forme</option><option value="tired">Fatiguée / courbatures</option><option value="unwell">Malade ou symptômes inhabituels</option></select></label>
         <p className="hy-guide">{energy==='unwell'?'Arrête ou reporte la séance. Si symptômes inhabituels, demande un avis médical ; urgence si douleur thoracique, malaise ou essoufflement sévère.':energy==='tired'?'Choisis un effort facile, réduis la durée ou prends du repos. Ne rattrape pas les séances manquées.':'Respecte le contenu prévu, échauffe-toi et garde un effort contrôlé. Le programme reste adaptable.'}</p>
         <div className="hy-actions"><button className="hy-button hy-primary" onClick={()=>setTab('Planning')}>Voir ma semaine</button><button className="hy-button" onClick={()=>{setTab('Journal');openCapture();}}>Saisir une séance</button></div></section>
+      <section className="hy-card"><h3>Ma semaine en chiffres</h3><div className="hy-stats"><div><small>Séances</small><b>{weekStats.sessions}</b></div><div><small>Temps réel</small><b>{duration(weekStats.minutes)}</b></div><div><small>Course</small><b>{round(weekStats.runKm)} km</b></div><div><small>Vélo</small><b>{round(weekStats.bikeKm)} km</b></div><div><small>Natation</small><b>{round(weekStats.swimM)} m</b></div><div><small>Force</small><b>{weekStats.strengthSessions} séances</b></div></div><button className="hy-button" onClick={()=>setTab('Bilan')}>Voir mon bilan</button></section>
       <section className="hy-card"><small>PROCHAINE COMPÉTITION</small><h3>{next?.title||'À programmer'}</h3><p>{next?.date||next?.month||'Ajoute tes échéances dans le planning.'}</p><button className="hy-button" onClick={()=>setTab('Planning')}>Gérer mes compétitions</button></section>
       <section className="hy-card"><h3>Mes priorités</h3>{view.goals.filter(g=>goalProgress(g)!==100).slice(0,3).map(g=><div key={g.id} className="hy-today"><b>{g.title}</b><span>{goalProgress(g)===null?'À renseigner':goalProgress(g)+' %'}</span></div>)}<button className="hy-button" onClick={()=>setTab('Objectifs')}>Tous mes objectifs</button></section>
     </>}
