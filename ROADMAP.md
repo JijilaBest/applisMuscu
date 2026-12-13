@@ -1,0 +1,28 @@
+# Hybrid Athlete — Roadmap
+
+## Implémenté
+- [x] Accueil quotidien, planning, statuts et séances repliables.
+- [x] Programme Hybrid 2027 facultatif, objectifs, jalons et compétitions modifiables.
+- [x] Journal multisport, records mesurés et estimations distinctes.
+- [x] Exercices de force, séries, charges et carte musculaire.
+- [x] Bilans hebdomadaire, mensuel et annuel, suivi facultatif du poids.
+- [x] Authentification Supabase, stockage par compte et protection RLS.
+- [x] Synchronisation des modifications et gestion des conflits de révision.
+- [x] Réseau ami facultatif : abonnements, abonnés, réciprocité et désabonnement.
+- [x] Duel personnel et entre amis réciproques, limité aux agrégats sportifs.
+- [x] Tests SQL d'isolation, de réciprocité, de révocation et de mise à jour des agrégats.
+
+## À valider dans le navigateur (prochaine session)
+- [ ] Création de compte, confirmation e-mail, connexion et déconnexion.
+- [ ] Migration volontaire du journal d'origine, conservation d'une sauvegarde.
+- [ ] Enregistrement, rechargement et synchronisation entre deux appareils.
+- [ ] Test avec deux comptes : abonnement simple, abonnement retour, duel, désabonnement.
+- [ ] Vérification visuelle et fonctionnelle sur ordinateur et mobile.
+- [ ] Audit des dépendances npm et vérification avant publication.
+
+## Plus tard
+- [ ] Import Apple Santé.
+- [ ] Connexion Strava.
+- [ ] Déploiement sur iPhone.
+
+Les données personnelles, les notes, le poids et les mesures cardiaques ne sont pas partagés dans le Duel. Les tests de navigateur ne sont pas encore validés. Les anciens profils par PIN ne sont plus utilisables pour accéder au compte distant.
