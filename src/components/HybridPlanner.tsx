@@ -125,7 +125,7 @@ export function sessionAdvice(s:Session){
 const statusText={done:'Réalisée',adapted:'Adaptée / reportée',missed:'Non réalisée'} as const;
 const statusColor={done:'#15803d',adapted:'#b45309',missed:'#b91c1c',pending:'#d8d1d9',rest:'#ece8ed'};
 type Props={records:PlanRecords;onRecord:(key:string,record:PlanRecord)=>void};
-function SessionCard({s,start,records,onRecord}:{s:Session;start:Date}&Props){
+export function SessionCard({s,start,records,onRecord}:{s:Session;start:Date}&Props){
  const k=sessionKey(start,s.id),record=records[k]||{};
  const [editing,setEditing]=useState(false);
  const [title,setTitle]=useState(s.title),[sport,setSport]=useState<Sport>(s.sport),[day,setDay]=useState(s.day),[mins,setMins]=useState(String(s.minutes)),[km,setKm]=useState(s.distanceKm===undefined?'':String(s.distanceKm)),[advice,setAdvice]=useState(sessionAdvice(s)),[note,setNote]=useState(record.note||'');
