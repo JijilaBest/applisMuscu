@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { emptyData, goalProgress, monthly, parseData, withActivityIndicators, sportSummary, activityRate, withCompetitionCalendar, withCompetitionGoals, runningResults, runningRecords, formatRunTime, reportRange, shiftReportPeriod, reportComparisonRange, reportActivities } from '../src/store/hybridData.ts';
+import { emptyData, goalProgress, monthly, parseData, withActivityIndicators, sportSummary, activityRate, withCompetitionCalendar, withCompetitionGoals, runningResults, runningRecords, formatRunTime, reportRange, shiftReportPeriod, reportComparisonRange, reportActivities, withGoalMilestones, milestoneProgress } from '../src/store/hybridData.ts';
 test('gauge for increasing and decreasing targets',()=>{
  const g={id:'g',title:'Test',category:'Force',unit:'rep',baseline:1,current:3,target:5,direction:'up'};
  assert.equal(goalProgress(g),50);
@@ -106,4 +106,20 @@ test('current period comparison uses elapsed days and clips at previous month en
  assert.equal(w.current.from,'2027-01-04');assert.equal(w.previous.to,'2026-12-30');
  const rows=[{id:'a',date:'2027-01-04',sport:'Course',minutes:40,distance:6,note:''},{id:'b',date:'2027-01-07',sport:'Course',minutes:30,distance:4,note:''}];
  assert.equal(reportActivities(rows,w.current.from,w.current.to).length,1);
+});
+
+test('2027 intermediate targets are optional and preserve editable milestones',()=>{
+ const generic=emptyData();
+ assert.equal(generic.goals.find(g=>g.id==='pull10').milestones,undefined);
+ const d=withCompetitionGoals(withCompetitionCalendar(generic));
+ const g=d.goals.find(g=>g.id==='pull10');
+ assert.equal(g.dueDate,'2027-12-31');
+ const june=g.milestones.find(m=>m.date==='2027-06-30');
+ assert.equal(june.target,5);
+ assert.equal(milestoneProgress({...g,baseline:1,current:5},june,[{date:'2027-06-20',goalId:g.id,value:5}],'2027-07-01').status,'on-time');
+ assert.equal(milestoneProgress({...g,baseline:1,current:5},june,[{date:'2027-07-10',goalId:g.id,value:5}],'2027-07-15').status,'late');
+ assert.equal(milestoneProgress({...g,baseline:1,current:3},june,[],'2027-07-01').progress,50);
+ assert.equal(milestoneProgress({...g,baseline:1,current:3},june,[],'2027-07-01').status,'overdue');
+ assert.deepEqual(withGoalMilestones(d),d);
+ assert.deepEqual(parseData(JSON.parse(JSON.stringify(d))),d);
 });
