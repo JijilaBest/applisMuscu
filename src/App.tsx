@@ -40,7 +40,7 @@ function App(){
  }
  if(loading)return <main className="container hy-hub"><section className="hy-card"><h2>Hybrid Athlete</h2><p>Vérification de la session…</p></section></main>;
  if(session&&!session.user.is_anonymous&&mode!=='recovery')return <CloudAccount key={session.user.id} user={session.user} onLogout={async()=>{const {error}=await supabase.auth.signOut({scope:'local'});if(error)throw error;setSession(null);}}/>;
- return <main className="container hy-hub" style={{maxWidth:460,padding:'2rem 1rem'}}><header className="hy-hero"><h2>Hybrid Athlete</h2><p>Compte personnel · synchronisation sécurisée</p></header>
+ return <main className="container hy-hub" style={{maxWidth:460,padding:'2rem 1rem'}}><header className="hy-hero"><h2>Hybrid Athlete</h2><p>Compte personnel</p></header>
  <section className="hy-card"><h3>{mode==='signup'?'Créer un compte':mode==='reset'?'Réinitialiser le mot de passe':mode==='recovery'?'Nouveau mot de passe':'Connexion'}</h3>
  <form className="hy-fields" onSubmit={submit}>{mode==='signup'&&<label>Prénom ou pseudonyme<input required maxLength={60} value={name} onChange={e=>setName(e.target.value)} autoComplete="nickname"/></label>}
  {mode!=='recovery'&&<label>Adresse e-mail<input type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></label>}
@@ -49,6 +49,6 @@ function App(){
  <button type="submit" className="hy-button hy-primary" disabled={busy}>{busy?'En cours…':mode==='signup'?'Créer le compte':mode==='reset'?'Envoyer le lien':mode==='recovery'?'Enregistrer le mot de passe':'Se connecter'}</button></form>
  {notice&&<p role="status">{notice}</p>}
  {mode==='login'?<><button className="hy-button" onClick={()=>{setMode('signup');setNotice('');}}>Créer un compte</button><button className="hy-link" onClick={()=>{setMode('reset');setNotice('');}}>Mot de passe oublié</button></>:mode!=='recovery'&&<button className="hy-link" onClick={()=>{setMode('login');setNotice('');}}>Retour à la connexion</button>}
- <small>Les anciens profils par prénom et PIN ne permettent plus d’accéder aux données en ligne. Après connexion, les données de l’ancien navigateur peuvent être importées dans le compte.</small></section></main>;
+ </section></main>;
 }
 export default App;
