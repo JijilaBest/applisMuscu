@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { emptyData, goalProgress, monthly, parseData } from '../src/store/hybridData.ts';
+import { emptyData, goalProgress, monthly, parseData, withActivityIndicators, sportSummary, activityRate } from '../src/store/hybridData.ts';
 test('gauge for increasing and decreasing targets',()=>{
  const g={id:'g',title:'Test',category:'Force',unit:'rep',baseline:1,current:3,target:5,direction:'up'};
  assert.equal(goalProgress(g),50);
@@ -25,4 +25,28 @@ test('backup validation rejects malformed records',()=>{
  assert.throws(()=>parseData({version:2}));
  assert.throws(()=>parseData({...d,activities:[{id:'x',date:'2027-02-31',sport:'Course',minutes:30,note:''}]}));
  assert.throws(()=>parseData({...d,goals:[d.goals[0],d.goals[0]]}));
+});
+
+test('one linked result updates all derived metrics and can be corrected or removed',()=>{
+ const d=emptyData();
+ const a={id:'a',date:'2027-01-05',sport:'Course',minutes:55,distance:10,benchmark:'10k',benchmarkMinutes:55,planKey:'2027-01-04:r1',note:''};
+ const input={...d,activities:[a],plan:{[a.planKey]:{status:'missed'}}};
+ const v=withActivityIndicators(input);
+ assert.equal(v.plan[a.planKey].status,'done');
+ assert.equal(v.goals.find(g=>g.id==='run10').current,55);
+ assert.equal(v.measurements.find(m=>m.goalId==='run10').activityId,'a');
+ assert.equal(activityRate(a),'5′30″/km');
+ assert.equal(sportSummary(input.activities,'2027-01-01','2027-12-31').runKm,10);
+ assert.equal(withActivityIndicators({...input,activities:[{...a,adapted:true}]}).plan[a.planKey].status,'adapted');
+ assert.equal(withActivityIndicators({...input,activities:[]}).goals.find(g=>g.id==='run10').current,null);
+ assert.equal(withActivityIndicators({...input,activities:[{...a,benchmark:undefined,benchmarkMinutes:undefined}]}).goals.find(g=>g.id==='run10').current,null);
+});
+test('force and swimming metrics reflect only reported sets and continuous distance',()=>{
+ const d=emptyData();
+ d.activities=[{id:'a',date:'2027-01-05',sport:'Force',minutes:45,note:'',pullups:3,strengthSets:[{exercise:'Squat',reps:8,weight:25}]},{id:'b',date:'2027-01-06',sport:'Natation',minutes:30,distance:750,continuousSwim:100,note:''}];
+ const stats=sportSummary(d.activities,'2027-01-01','2027-12-31');
+ assert.equal(stats.volume,200);assert.equal(stats.reps,8);assert.equal(stats.swimM,750);
+ assert.equal(withActivityIndicators(d).goals.find(g=>g.id==='swim').current,100);
+ assert.equal(withActivityIndicators(d).goals.find(g=>g.id==='pull').current,3);
+ assert.deepEqual(parseData(JSON.parse(JSON.stringify(d))),d);
 });
