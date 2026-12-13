@@ -24,11 +24,11 @@ function App() {
       const user = store.getUserById(store.activeUserId);
       if (user) {
         setCurrentUser(user.profile);
-      } else {
+      } else if (!store.loading && !store.connectionError) {
         store.setActiveUserId(null);
       }
     }
-  }, [store.activeUserId, store.users]);
+  }, [store.activeUserId, store.users, store.loading, store.connectionError, currentUser]);
 
   if (MAINTENANCE_MODE) {
     return <Maintenance />;
@@ -38,6 +38,9 @@ function App() {
     return (
       <ProfileSelector
         users={store.users}
+        loading={store.loading}
+        connectionError={store.connectionError}
+        onAddLocalUser={(name) => { const user = store.addLocalUser(name); setCurrentUser(user.profile); }}
         onSelect={(profile) => {
           if (!profile.pin) {
             store.setActiveUserId(profile.id);
@@ -53,9 +56,8 @@ function App() {
         }}
         onAddUser={async (name) => {
           const newUser = await store.addUser(name);
-          if (newUser) {
-            setCurrentUser(newUser.profile);
-          }
+          if (!newUser) throw new Error('Profil non créé.');
+          setCurrentUser(newUser.profile);
         }}
         onDeleteUser={(id) => store.removeUser(id)}
       />
