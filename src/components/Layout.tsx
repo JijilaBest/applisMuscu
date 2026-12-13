@@ -11,9 +11,9 @@ interface LayoutProps {
 }
 
 const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab, currentUser, onLogout }) => {
-  const isJisele = currentUser.id === 'user-1';
-  const avatarBg = isJisele ? 'var(--primary)' : 'var(--secondary)';
-  const borderColor = isJisele ? '#FF1493' : '#9B59B6';
+  const primaryAvatar = Array.from(currentUser.id).reduce((sum,c)=>sum+c.charCodeAt(0),0)%2===0;
+  const avatarBg = primaryAvatar ? 'var(--primary)' : 'var(--secondary)';
+  const borderColor = primaryAvatar ? '#FF1493' : '#9B59B6';
 
   return (
     <div className="flex flex-col" style={{ minHeight: '100vh', paddingBottom: '80px' }}>
