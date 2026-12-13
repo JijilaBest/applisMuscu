@@ -1,6 +1,10 @@
 export const SPORTS = ['Course','Force','Vélo','Natation'] as const;
 export type Sport = typeof SPORTS[number];
-export type StrengthSet = {exercise:string; reps:number; weight:number};
+export const MUSCLES=['Pectoraux','Dos','Épaules','Biceps','Triceps','Abdominaux','Fessiers','Quadriceps','Ischio-jambiers','Mollets','Autres'] as const;
+export type Muscle=typeof MUSCLES[number];
+export type LoadMode='external'|'assisted'|'bodyweight'|'timed';
+export type StrengthSet = {exercise:string; reps:number; weight:number; muscle?:Muscle; mode?:LoadMode; assistance?:number; seconds?:number; variant?:string; note?:string};
+export type BodyWeight={date:string;kg:number};
 export type Activity = { id:string; date:string; sport:Sport; minutes:number; distance?:number; effort?:number; note:string; heartRate?:number; pullups?:number; continuousSwim?:number; benchmark?:'5k'|'10k'|'half'; benchmarkMinutes?:number; planKey?:string; adapted?:boolean; completedMilestones?:string[]; strengthSets?:StrengthSet[]; eventId?:string };
 export type GoalMilestone = {id:string;date:string;target:number};
 export type Goal = { id:string; title:string; category:Sport|'Projet'; unit:string; baseline:number|null; current:number|null; target:number; direction:'up'|'down'; achieved?:boolean; dueDate?:string; milestones?:GoalMilestone[] };
@@ -10,7 +14,7 @@ export type PlanStatus = 'done'|'adapted'|'missed';
 export type PlanEdit = { title:string; minutes:number; day:number; sport:Sport|'Repos'; distanceKm?:number; advice?:string };
 export type PlanRecord = { status?:PlanStatus; edit?:PlanEdit; note?:string };
 export type PlanRecords = Record<string,PlanRecord>;
-export type HybridData = { version:1; activities:Activity[]; goals:Goal[]; measurements:Measurement[]; events:Event[]; plan?:PlanRecords; competitionPreset?:1; goalsPreset?:1; milestonesPreset?:1 };
+export type HybridData = { version:1; activities:Activity[]; goals:Goal[]; measurements:Measurement[]; events:Event[]; plan?:PlanRecords; competitionPreset?:1; goalsPreset?:1; milestonesPreset?:1; bodyWeights?:BodyWeight[]; bodyWeightTarget?:number };
 export const defaultGoals: Goal[] = [
   {id:'run5',title:'Record 5 km',category:'Course',unit:'min',baseline:null,current:null,target:25,direction:'down'},
   {id:'half110',title:'Challenge semi-marathon · 1 h 50',category:'Course',unit:'min',baseline:null,current:null,target:110,direction:'down'},
@@ -126,11 +130,13 @@ const date=(x:unknown):x is string=>str(x)&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&!Numb
 const sport=(x:unknown)=>SPORTS.some(s=>s===x);
 export function parseData(x:unknown):HybridData {
   if(!obj(x)||x.version!==1||!Array.isArray(x.activities)||!Array.isArray(x.goals)||!Array.isArray(x.measurements)||!Array.isArray(x.events)) throw new Error('Format de sauvegarde invalide.');
-  if(!x.activities.every(a=>obj(a)&&str(a.id)&&date(a.date)&&sport(a.sport)&&num(a.minutes)&&a.minutes>0&&(a.distance===undefined||num(a.distance))&&(a.effort===undefined||(num(a.effort)&&a.effort>=1&&a.effort<=10))&&str(a.note)&&(a.heartRate===undefined||(num(a.heartRate)&&a.heartRate>0))&&(a.pullups===undefined||(num(a.pullups)&&Number.isInteger(a.pullups)))&&(a.continuousSwim===undefined||num(a.continuousSwim))&&(a.benchmark===undefined||['5k','10k','half'].includes(String(a.benchmark)))&&(a.benchmarkMinutes===undefined||(num(a.benchmarkMinutes)&&a.benchmarkMinutes>0&&a.benchmarkMinutes<=a.minutes))&&(a.planKey===undefined||(str(a.planKey)&&/^\d{4}-\d{2}-\d{2}:[a-zA-Z0-9-]+$/.test(a.planKey)))&&(a.adapted===undefined||typeof a.adapted==='boolean')&&(a.eventId===undefined||str(a.eventId))&&(a.strengthSets===undefined||(Array.isArray(a.strengthSets)&&a.strengthSets.every(s=>obj(s)&&str(s.exercise)&&num(s.reps)&&Number.isInteger(s.reps)&&s.reps>0&&num(s.weight))))&&(a.completedMilestones===undefined||(Array.isArray(a.completedMilestones)&&a.completedMilestones.every(str))))) throw new Error('Activité invalide.');
+  if(!x.activities.every(a=>obj(a)&&str(a.id)&&date(a.date)&&sport(a.sport)&&num(a.minutes)&&a.minutes>0&&(a.distance===undefined||num(a.distance))&&(a.effort===undefined||(num(a.effort)&&a.effort>=1&&a.effort<=10))&&str(a.note)&&(a.heartRate===undefined||(num(a.heartRate)&&a.heartRate>0))&&(a.pullups===undefined||(num(a.pullups)&&Number.isInteger(a.pullups)))&&(a.continuousSwim===undefined||num(a.continuousSwim))&&(a.benchmark===undefined||['5k','10k','half'].includes(String(a.benchmark)))&&(a.benchmarkMinutes===undefined||(num(a.benchmarkMinutes)&&a.benchmarkMinutes>0&&a.benchmarkMinutes<=a.minutes))&&(a.planKey===undefined||(str(a.planKey)&&/^\d{4}-\d{2}-\d{2}:[a-zA-Z0-9-]+$/.test(a.planKey)))&&(a.adapted===undefined||typeof a.adapted==='boolean')&&(a.eventId===undefined||str(a.eventId))&&(a.strengthSets===undefined||(Array.isArray(a.strengthSets)&&a.strengthSets.every(s=>obj(s)&&str(s.exercise)&&num(s.reps)&&Number.isInteger(s.reps)&&num(s.weight)&&(s.mode==='timed'?s.reps===0&&num(s.seconds)&&s.seconds>0&&s.weight===0:s.reps>0)&&(s.muscle===undefined||MUSCLES.some(m=>m===s.muscle))&&(s.mode===undefined||['external','assisted','bodyweight','timed'].includes(String(s.mode)))&&(s.mode===undefined||s.mode==='external'||s.weight===0)&&(s.mode!=='assisted'||num(s.assistance))&&(s.assistance===undefined||num(s.assistance))&&(s.variant===undefined||str(s.variant))&&(s.note===undefined||str(s.note)))))&&(a.completedMilestones===undefined||(Array.isArray(a.completedMilestones)&&a.completedMilestones.every(str))))) throw new Error('Activité invalide.');
   if(!x.goals.every(g=>obj(g)&&str(g.id)&&str(g.title)&&str(g.unit)&&(sport(g.category)||g.category==='Projet')&&nullable(g.baseline)&&nullable(g.current)&&num(g.target)&&g.target>0&&(g.direction==='up'||g.direction==='down')&&(g.dueDate===undefined||date(g.dueDate))&&(g.milestones===undefined||(Array.isArray(g.milestones)&&g.milestones.every(m=>obj(m)&&str(m.id)&&date(m.date)&&num(m.target)&&m.target>0)&&new Set(g.milestones.map(m=>m.id)).size===g.milestones.length)))) throw new Error('Objectif invalide.');
   if(!x.measurements.every(m=>obj(m)&&date(m.date)&&str(m.goalId)&&num(m.value))) throw new Error('Mesure invalide.');
   if(!x.events.every(e=>obj(e)&&str(e.id)&&str(e.title)&&str(e.date)&&(e.date===''||date(e.date))&&str(e.month)&&/^\d{4}-(0[1-9]|1[0-2])$/.test(e.month)&&typeof e.done==='boolean'&&(e.tentative===undefined||typeof e.tentative==='boolean')&&(e.resultMinutes===undefined||(num(e.resultMinutes)&&e.resultMinutes>0))&&(e.distanceKm===undefined||(num(e.distanceKm)&&e.distanceKm>0)))) throw new Error('Compétition invalide.');
   if(x.plan!==undefined && (!obj(x.plan)||!Object.entries(x.plan).every(([k,r])=>/^\d{4}-\d{2}-\d{2}:[a-zA-Z0-9-]+$/.test(k)&&obj(r)&&(r.status===undefined||['done','adapted','missed'].includes(String(r.status)))&&(r.note===undefined||str(r.note))&&(r.edit===undefined||(obj(r.edit)&&str(r.edit.title)&&num(r.edit.minutes)&&num(r.edit.day)&&Number.isInteger(r.edit.day)&&r.edit.day<=6&&(sport(r.edit.sport)||r.edit.sport==='Repos')&&(r.edit.distanceKm===undefined||num(r.edit.distanceKm))&&(r.edit.advice===undefined||str(r.edit.advice))))))) throw new Error('Planning invalide.');
+  if(x.bodyWeights!==undefined&&(!Array.isArray(x.bodyWeights)||!x.bodyWeights.every(w=>obj(w)&&date(w.date)&&num(w.kg)&&w.kg>0)||new Set(x.bodyWeights.map(w=>w.date)).size!==x.bodyWeights.length))throw new Error('Mesures de poids invalides.');
+  if(x.bodyWeightTarget!==undefined&&(!num(x.bodyWeightTarget)||x.bodyWeightTarget<=0))throw new Error('Cible de poids invalide.');
   const ids=(list: {id:string}[])=>new Set(list.map(a=>a.id)).size===list.length;
   const data=x as unknown as HybridData;
   if(!ids(data.activities)||!ids(data.goals)||!ids(data.events)) throw new Error('Identifiants en double.');
@@ -224,7 +230,7 @@ export function sportSummary(activities:Activity[],from:string,to:string){
   const rows=activities.filter(a=>a.date>=from&&a.date<=to);
   const sum=(sport:Sport)=>rows.filter(a=>a.sport===sport).reduce((n,a)=>n+(a.distance||0),0);
   const sets=rows.filter(a=>a.sport==='Force').flatMap(a=>a.strengthSets||[]);
-  return {sessions:rows.length,minutes:rows.reduce((n,a)=>n+a.minutes,0),runKm:sum('Course'),bikeKm:sum('Vélo'),swimM:sum('Natation'),strengthSessions:rows.filter(a=>a.sport==='Force').length,volume:sets.reduce((n,s)=>n+s.reps*s.weight,0),reps:sets.reduce((n,s)=>n+s.reps,0)};
+  return {sessions:rows.length,minutes:rows.reduce((n,a)=>n+a.minutes,0),runKm:sum('Course'),bikeKm:sum('Vélo'),swimM:sum('Natation'),strengthSessions:rows.filter(a=>a.sport==='Force').length,volume:sets.reduce((n,s)=>n+strengthVolume(s),0),reps:sets.reduce((n,s)=>n+s.reps,0)};
 }
 
 /** Whole-distance times, and shorter-distance equivalents at recorded average pace.
@@ -280,4 +286,53 @@ export function reportComparisonRange(period:ReportPeriod,anchor:Date,today:Date
 }
 export function reportActivities(activities:Activity[],from:string,to:string){
  return activities.filter(a=>a.date>=from&&a.date<=to);
+}
+
+export type ExercisePreset={exercise:string;muscle:Muscle;sets:number;target:string;mode:LoadMode;variant?:string};
+export const FULL_BODY_A:ExercisePreset[]=[
+ {exercise:'Tractions assistées',muscle:'Dos',sets:3,target:'5–6 rép.',mode:'assisted'},
+ {exercise:'Presse à cuisses',muscle:'Quadriceps',sets:2,target:'8 rép.',mode:'external'},
+ {exercise:'Développé haltères',muscle:'Pectoraux',sets:2,target:'8–10 rép.',mode:'external',variant:'Charge totale des deux haltères'},
+ {exercise:'Soulevé de terre roumain',muscle:'Ischio-jambiers',sets:2,target:'8 rép.',mode:'external'},
+ {exercise:'Rowing',muscle:'Dos',sets:2,target:'10 rép.',mode:'external'},
+ {exercise:'Mollets debout',muscle:'Mollets',sets:2,target:'12–15 rép.',mode:'external'},
+ {exercise:'Gainage',muscle:'Abdominaux',sets:2,target:'30–45 s',mode:'timed'}
+];
+export const FULL_BODY_B:ExercisePreset[]=[
+ {exercise:'Tractions assistées',muscle:'Dos',sets:3,target:'6–8 rép.',mode:'assisted'},
+ {exercise:'Hip thrust',muscle:'Fessiers',sets:2,target:'10 rép.',mode:'external'},
+ {exercise:'Développé militaire',muscle:'Épaules',sets:2,target:'8–10 rép.',mode:'external'},
+ {exercise:'Fentes bulgares',muscle:'Quadriceps',sets:2,target:'8 rép. par jambe',mode:'external'},
+ {exercise:'Tirage vertical',muscle:'Dos',sets:2,target:'10 rép.',mode:'external'},
+ {exercise:'Suspension',muscle:'Dos',sets:2,target:'20–40 s',mode:'timed'},
+ {exercise:'Gainage latéral',muscle:'Abdominaux',sets:2,target:'30 s par côté',mode:'timed'}
+];
+export function exercisePresets(title=''){return /full body a/i.test(title)?FULL_BODY_A:/full body b/i.test(title)?FULL_BODY_B:[];}
+export function inferMuscle(exercise:string):Muscle{
+ const n=exercise.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ if(/roumain|leg curl|ischio/.test(n))return 'Ischio-jambiers';
+ if(/hip thrust|fessier|glute/.test(n))return 'Fessiers';
+ if(/squat|presse a cuisse|fente|leg extension|quadriceps/.test(n))return 'Quadriceps';
+ if(/mollet|calf/.test(n))return 'Mollets';
+ if(/gainage|abdo|crunch|plank/.test(n))return 'Abdominaux';
+ if(/triceps|pushdown/.test(n))return 'Triceps';
+ if(/biceps|curl/.test(n))return 'Biceps';
+ if(/militaire|epaule|elevation laterale|shoulder/.test(n))return 'Épaules';
+ if(/traction|rowing|tirage|suspension|lat pulldown|deadlift/.test(n))return 'Dos';
+ if(/developpe|pector|bench|pompe|chest/.test(n))return 'Pectoraux';
+ return 'Autres';
+}
+export function strengthMode(s:StrengthSet):LoadMode{return s.mode??(s.weight>0?'external':'bodyweight');}
+export function strengthVolume(s:StrengthSet){return strengthMode(s)==='external'?s.reps*s.weight:0;}
+export function strengthExerciseKey(s:StrengthSet){return [s.exercise.trim().toLocaleLowerCase('fr-FR'),(s.variant||'').trim().toLocaleLowerCase('fr-FR'),strengthMode(s)].join('|');}
+export function strengthSummary(activities:Activity[],from:string,to:string,muscle?:Muscle){
+ const entries=activities.filter(a=>a.sport==='Force'&&a.date>=from&&a.date<=to).flatMap(a=>(a.strengthSets||[]).filter(s=>!muscle||(s.muscle??inferMuscle(s.exercise))===muscle).map(s=>({date:a.date,activityId:a.id,set:s})));
+ const keys=[...new Set(entries.map(e=>strengthExerciseKey(e.set)))];
+ return {sessions:new Set(entries.map(e=>e.activityId)).size,sets:entries.length,volume:entries.reduce((n,e)=>n+strengthVolume(e.set),0),reps:entries.reduce((n,e)=>n+e.set.reps,0),exercises:keys.map(key=>{
+ const rows=entries.filter(e=>strengthExerciseKey(e.set)===key).sort((a,b)=>a.date.localeCompare(b.date));
+ const mode=strengthMode(rows[0].set),score=(s:StrengthSet)=>mode==='assisted'?-(s.assistance??Infinity):mode==='timed'?s.seconds??0:mode==='bodyweight'?s.reps:s.weight;
+ const best=rows.slice().sort((a,b)=>score(b.set)-score(a.set)||b.set.reps-a.set.reps)[0];
+ const days=[...new Set(rows.map(r=>r.date))].map(date=>{const sets=rows.filter(r=>r.date===date).map(r=>r.set);const best=sets.slice().sort((a,b)=>score(b)-score(a)||b.reps-a.reps)[0];return {date,volume:sets.reduce((n,s)=>n+strengthVolume(s),0),best};});
+ return {key,exercise:rows[0].set.exercise,variant:rows[0].set.variant,mode,muscle:rows[0].set.muscle??inferMuscle(rows[0].set.exercise),sets:rows.length,volume:rows.reduce((n,r)=>n+strengthVolume(r.set),0),best,days};
+ })};
 }
