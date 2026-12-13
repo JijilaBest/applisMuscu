@@ -65,7 +65,8 @@ const winterPlan: Record<string, [string,number,string,number,string,number]> = 
   '2027-02-15':['40 min footing + renforcement',40,'3 × 2 500 m allure spécifique',81,'16 km endurance',118],
   '2027-02-22':['11 km endurance',81,'4 × 600 m (récup. 200 m)',59,'2 500 m allure spécifique',53],
 };
-export function template(week: Date): Session[] {
+export function template(week: Date,program2027=true): Session[] {
+  if(!program2027)return base;
   const key=dateKey(week);
   const plan=winterPlan[key];
   if(plan) return base.map(s=>s.id==='r1'?{...s,title:plan[0],minutes:plan[1],distanceKm:winterDistances[key][0],source:'Kiprun · jour adapté'}:s.id==='r2'?{...s,title:plan[2],minutes:plan[3],distanceKm:winterDistances[key][1],source:'Kiprun · jour adapté'}:s.id==='r3'?{...s,title:plan[4],minutes:plan[5],distanceKm:winterDistances[key][2],source:'Kiprun · jour adapté'}:s.sport==='Force'?{...s,minutes:40}:s);
@@ -93,8 +94,8 @@ export function template(week: Date): Session[] {
 }
 const fmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });
 export function sessionKey(start:Date,id:string){return dateKey(start)+':'+id;}
-export function plannedSessions(start:Date,records:PlanRecords){
-  return template(start).map(s=>({...s,...records[sessionKey(start,s.id)]?.edit})).sort((a,b)=>a.day-b.day);
+export function plannedSessions(start:Date,records:PlanRecords,program2027=true){
+  return template(start,program2027).map(s=>({...s,...records[sessionKey(start,s.id)]?.edit})).sort((a,b)=>a.day-b.day);
 }
 export function legacyPlan(userId:string):PlanRecords{
   const result:PlanRecords={};
@@ -119,7 +120,7 @@ export function sessionAdvice(s:Session){
   if(s.title.includes('Full body B'))return 'Tractions assistées 3 × 6–8 ; hip thrust 2 × 10 ; développé militaire 2 × 8–10 ; fentes bulgares 2 × 8/jambe ; tirage vertical 2 × 10 ; suspension et gainage. Jambes légères avant la sortie longue.';
   if(s.sport==='Course')return s.title.includes('Semi-marathon')?'Départ prudent, effort maîtrisé. Alimentation et hydratation déjà testées. Aucun chrono imposé.':/endurance|footing|facile/i.test(s.title)?'Allure conversationnelle, respiration confortable. Ralentir si nécessaire.':'Échauffement progressif, blocs du programme puis retour au calme. Si fatigue inhabituelle, privilégier un footing facile ou le repos.';
   if(s.sport==='Vélo')return '5 min faciles, pédalage confortable puis 5 min de retour au calme. Augmenter progressivement la durée.';
-  if(s.sport==='Natation')return 'Respiration, flottaison et technique avec le maître-nageur. Pas de nage seule en eau libre.';
+  if(s.sport==='Natation')return 'Respiration, flottaison et technique avec le maître-nageur. Éviter la nage en solitaire en eau libre.';
   return 'Repos, sommeil et alimentation suffisante. Mobilité douce facultative.';
 }
 const statusText={done:'Réalisée',adapted:'Adaptée / reportée',missed:'Non réalisée'} as const;
@@ -138,7 +139,7 @@ export function SessionCard({s,start,records,onRecord,onCapture}:{s:Session;star
    {s.sport!=='Repos'&&<p>{s.minutes} min indicatives{s.distanceKm!==undefined?' · '+s.distanceKm.toLocaleString('fr-FR',{maximumFractionDigits:2})+' km':''}</p>}
    {s.source&&<small>{record.edit?'Séance personnalisée · base '+s.source:s.source}</small>}
    <p className="hy-guide">{sessionAdvice(s)}</p>
-   {s.sport!=='Repos'&&!future&&onCapture&&<button className="hy-button hy-primary" onClick={()=>onCapture(s,start)}>Démarrer / renseigner mes résultats</button>}
+   {s.sport!=='Repos'&&!future&&onCapture&&<button className="hy-button hy-primary" onClick={()=>onCapture(s,start)}>Démarrer / renseigner les résultats</button>}
    {s.sport!=='Repos'&& !future && <div className="hy-actions">{(['done','adapted','missed'] as PlanStatus[]).map(status=><button key={status} className="hy-button" aria-pressed={record.status===status} style={{borderColor:statusColor[status],color:record.status===status?'white':statusColor[status],background:record.status===status?statusColor[status]:'white'}} onClick={()=>onRecord(k,{...record,status:record.status===status?undefined:status})}>{statusText[status]}</button>)}</div>}
    {record.note&&<small>Note : {record.note}</small>}
    <button className="hy-button" onClick={()=>editing?setEditing(false):open()}>{editing?'Fermer':'Modifier la séance'}</button>
@@ -155,7 +156,7 @@ export function SessionCard({s,start,records,onRecord,onCapture}:{s:Session;star
    </form>}
  </article>;
 }
-export function AnnualRoadmap({records,year,onWeek,events=[]}:{records:PlanRecords;year:number;onWeek:(d:Date)=>void;events?:Event[]}){
+export function AnnualRoadmap({records,year,onWeek,events=[],program2027=true}:{records:PlanRecords;year:number;onWeek:(d:Date)=>void;events?:Event[];program2027?:boolean}){
  const today=dateKey(new Date()),first=new Date(year,0,1),last=new Date(year,11,31);
  const counts={done:0,adapted:0,missed:0,pending:0};
  const lookup=new Map<string,{status:keyof typeof statusColor;detail:string}>();
@@ -163,7 +164,7 @@ export function AnnualRoadmap({records,year,onWeek,events=[]}:{records:PlanRecor
    for(let day=0;day<7;day++){
      const d=addDays(w,day),key=dateKey(d);
      if(d<first||d>last)continue;
-     const list=plannedSessions(w,records).filter(s=>s.day===day&&s.sport!=='Repos');
+     const list=plannedSessions(w,records,program2027).filter(s=>s.day===day&&s.sport!=='Repos');
      const statuses=list.map(s=>records[sessionKey(w,s.id)]?.status);
      for(const status of statuses){if(status)counts[status]++;else if(key<=today)counts.pending++;}
      const status= list.length===0?'rest':statuses.includes('missed')?'missed':statuses.includes('adapted')?'adapted':statuses.every(s=>s==='done')?'done':'pending';
@@ -181,14 +182,14 @@ export function AnnualRoadmap({records,year,onWeek,events=[]}:{records:PlanRecor
    <small>★ Compétition programmée (date à confirmer si indiquée dans la liste). En cas de plusieurs séances : rouge si l’une est non réalisée, jaune si l’une est adaptée, vert si toutes sont réalisées. Les jours non renseignés restent neutres : aucune séance manquée n’est inventée.</small>
  </section>;
 }
-export default function HybridPlanner({records,onRecord,onCapture,initialWeek,events=[]}:Props&{initialWeek?:Date;events?:Event[]}){
+export default function HybridPlanner({records,onRecord,onCapture,initialWeek,events=[],program2027=true}:Props&{initialWeek?:Date;events?:Event[];program2027?:boolean}){
   const [start,setStart]=useState(()=>initialWeek||monday(new Date()));
   const [year,setYear]=useState(initialWeek?.getFullYear()||2027);
-  const sessions=plannedSessions(start,records),training=sessions.filter(s=>s.sport!=='Repos');
+  const sessions=plannedSessions(start,records,program2027),training=sessions.filter(s=>s.sport!=='Repos');
   const done=training.filter(s=>records[sessionKey(start,s.id)]?.status==='done').length;
   return <div className="flex flex-col gap-4">
     <div className="hy-card"><h3>Ma feuille de route</h3><label className="hy-field">Année<select value={year} onChange={e=>setYear(Number(e.target.value))}>{Array.from(new Set([2026,2027,2028,new Date().getFullYear()])).sort().map(y=><option key={y}>{y}</option>)}</select></label></div>
-    <AnnualRoadmap events={events} records={records} year={year} onWeek={d=>{setStart(d);document.getElementById('hy-week')?.scrollIntoView({behavior:'smooth',block:'start'});}}/>
+    <AnnualRoadmap program2027={program2027} events={events} records={records} year={year} onWeek={d=>{setStart(d);document.getElementById('hy-week')?.scrollIntoView({behavior:'smooth',block:'start'});}}/>
     <div id="hy-week" className="hy-card hy-between" style={{scrollMarginTop:140}}>
       <button className="hy-button" aria-label="Semaine précédente" onClick={()=>setStart(d=>addDays(d,-7))}><ChevronLeft/></button>
       <div style={{textAlign:'center'}}><CalendarDays size={18}/><strong style={{display:'block'}}>{fmt.format(start)} – {fmt.format(addDays(start,6))} {addDays(start,6).getFullYear()}</strong><button className="hy-link" onClick={()=>setStart(monday(new Date()))}>Cette semaine</button></div>
