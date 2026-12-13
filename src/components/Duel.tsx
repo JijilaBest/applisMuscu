@@ -17,20 +17,20 @@ function activities(user:AppUser|undefined):Activity[]{
  return [...rows,...gym];
 }
 const format=(n:number)=>n.toLocaleString('fr-FR',{maximumFractionDigits:1});
-export default function Duel({currentUser,allUsers}:{currentUser:UserProfile;allUsers:AppUser[]}){
+export default function Duel({currentUser,allUsers,cloudActivities}:{currentUser:UserProfile;allUsers:AppUser[];cloudActivities?:Activity[]}){
  const [opponentId,setOpponentId]=useState('self');
  const [period,setPeriod]=useState('month');
  const today=new Date(),end=localDate(today),first=period==='year'?new Date(today.getFullYear(),0,1):new Date(today.getFullYear(),today.getMonth(),1),from=localDate(first);
  const pastStart=period==='year'?new Date(today.getFullYear()-1,0,1):new Date(today.getFullYear(),today.getMonth()-1,1);
  const pastEnd=new Date(pastStart);pastEnd.setDate(pastEnd.getDate()+Math.round((Date.UTC(today.getFullYear(),today.getMonth(),today.getDate())-Date.UTC(first.getFullYear(),first.getMonth(),first.getDate()))/86400000));
  if(pastEnd>=first)pastEnd.setTime(first.getTime()-86400000);
- const me=allUsers.find(u=>u.profile.id===currentUser.id),others=allUsers.filter(u=>u.profile.id!==currentUser.id),op=others.find(u=>u.profile.id===opponentId);
- const myRows=activities(me);
+ const me=allUsers.find(u=>u.profile.id===currentUser.id),others=cloudActivities?[]:allUsers.filter(u=>u.profile.id!==currentUser.id),op=others.find(u=>u.profile.id===opponentId);
+ const myRows=cloudActivities??activities(me);
  const mine=sportSummary(myRows,from,end),other=op?sportSummary(activities(op),from,end):sportSummary(myRows,localDate(pastStart),localDate(pastEnd));
  return <div className="hy-hub">
   <header className="hy-hero"><small>MES CHALLENGES</small><h2>Duel multisport</h2><p>Comparaison des activités réelles, sans double saisie ni estimation de calories.</p></header>
   <section className="hy-card hy-fields"><label>Comparer avec<select value={op?opponentId:'self'} onChange={e=>setOpponentId(e.target.value)}><option value="self">Moi-même · période précédente</option>{others.map(u=><option key={u.profile.id} value={u.profile.id}>{u.profile.name}</option>)}</select></label><label>Période<select value={period} onChange={e=>setPeriod(e.target.value)}><option value="month">Mois en cours</option><option value="year">Année en cours</option></select></label><small>{from} → {end}{!op?' · comparaison : '+localDate(pastStart)+' → '+localDate(pastEnd):''}</small></section>
   <section className="hy-card"><h3>{op?'Comparaison entre profils':'Moi aujourd’hui vs moi avant'}</h3>{metrics.map(m=>{const a=mine[m.key],b=other[m.key],max=Math.max(a,b,1);return <div className="hy-trend" key={m.key}><b>{m.label}</b><div className="hy-between"><span>{currentUser.name}</span><b>{format(a)} {m.unit}</b></div><progress max={max} value={a}/><div className="hy-between"><span>{op?.profile.name||'Période précédente'}</span><b>{format(b)} {m.unit}</b></div><progress max={max} value={b}/></div>;})}<small>Les totaux décrivent le volume effectué, pas la qualité de la récupération. Il n’est pas nécessaire de dépasser les autres.</small></section>
-  <section className="hy-card"><h3>Source des données</h3><p>Journal hybride de ce navigateur et anciennes séances de musculation enregistrées. Les activités hybrides d’un autre appareil ne sont pas encore synchronisées.</p><small>Aucune donnée cardiaque, note privée ou mesure de santé n'est affichée dans le duel.</small></section>
+  <section className="hy-card"><h3>Source des données</h3><p>{cloudActivities?'Activités du compte authentifié. La comparaison entre comptes est désactivée tant qu’un partage volontaire des statistiques n’est pas disponible.':'Journal hybride de ce navigateur et anciennes séances enregistrées.'}</p><small>Aucune donnée cardiaque, note privée ou mesure de santé n'est affichée dans le duel.</small></section>
  </div>;
 }
