@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { emptyData, goalProgress, monthly, parseData, withActivityIndicators, sportSummary, activityRate, withCompetitionCalendar, withCompetitionGoals, runningResults, runningRecords, formatRunTime, reportRange, shiftReportPeriod, reportComparisonRange, reportActivities, withGoalMilestones, milestoneProgress } from '../src/store/hybridData.ts';
+import { emptyData, goalProgress, monthly, parseData, withActivityIndicators, sportSummary, activityRate, withCompetitionCalendar, withCompetitionGoals, runningResults, runningRecords, formatRunTime, reportRange, shiftReportPeriod, reportComparisonRange, reportActivities, withGoalMilestones, milestoneProgress, strengthSummary, strengthVolume, exercisePresets } from '../src/store/hybridData.ts';
 test('gauge for increasing and decreasing targets',()=>{
  const g={id:'g',title:'Test',category:'Force',unit:'rep',baseline:1,current:3,target:5,direction:'up'};
  assert.equal(goalProgress(g),50);
@@ -122,4 +122,33 @@ test('2027 intermediate targets are optional and preserve editable milestones',(
  assert.equal(milestoneProgress({...g,baseline:1,current:3},june,[],'2027-07-01').status,'overdue');
  assert.deepEqual(withGoalMilestones(d),d);
  assert.deepEqual(parseData(JSON.parse(JSON.stringify(d))),d);
+});
+
+test('planned strength presets contain no fabricated actual loads',()=>{
+ assert.equal(exercisePresets('Full body A').length,7);
+ assert.equal(exercisePresets('Full body B').length,7);
+ assert.ok(exercisePresets('Full body A').every(e=>e.sets>0&&!('weight' in e)));
+});
+test('strength stats separate assistance, timed sets and external loads; muscle allocation is unique',()=>{
+ const d=emptyData();
+ const sets=[
+ {exercise:'Rowing',muscle:'Dos',mode:'external',reps:10,weight:14},
+ {exercise:'Rowing',muscle:'Dos',mode:'external',reps:8,weight:16},
+ {exercise:'Tractions assistées',muscle:'Dos',mode:'assisted',reps:6,weight:0,assistance:25},
+ {exercise:'Gainage',muscle:'Abdominaux',mode:'timed',reps:0,weight:0,seconds:40},
+ {exercise:'Presse à cuisses',muscle:'Quadriceps',mode:'external',reps:8,weight:40}
+ ];
+ d.activities=[{id:'a',sport:'Force',date:'2027-01-05',minutes:45,note:'',strengthSets:sets}];
+ assert.equal(strengthVolume(sets[2]),0);
+ assert.equal(strengthSummary(d.activities,'2027-01-01','2027-01-31').volume,588);
+ const back=strengthSummary(d.activities,'2027-01-01','2027-01-31','Dos');
+ assert.equal(back.volume,268);assert.equal(back.sessions,1);assert.equal(back.exercises[0].best.set.weight,16);
+ assert.equal(strengthSummary(d.activities,'2027-02-01','2027-02-28').sets,0);
+ assert.deepEqual(parseData(JSON.parse(JSON.stringify(d))),d);
+});
+test('body weight measurements are optional, date-scoped and validated',()=>{
+ const d={...emptyData(),bodyWeights:[{date:'2027-01-05',kg:70}],bodyWeightTarget:68};
+ assert.deepEqual(parseData(JSON.parse(JSON.stringify(d))),d);
+ assert.throws(()=>parseData({...d,bodyWeights:[{date:'2027-01-05',kg:-1}]}));
+ assert.throws(()=>parseData({...d,bodyWeights:[...d.bodyWeights,...d.bodyWeights]}));
 });
