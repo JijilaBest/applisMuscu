@@ -6,6 +6,8 @@
 - [x] Journal multisport, records mesurés et estimations distinctes.
 - [x] Exercices de force, séries, charges et carte musculaire.
 - [x] Bilans hebdomadaire, mensuel et annuel, suivi facultatif du poids.
+- [x] Création de compte par e-mail, prénom ou pseudonyme et mot de passe.
+- [x] Connexion, déconnexion et récupération du mot de passe.
 - [x] Authentification Supabase, stockage par compte et protection RLS.
 - [x] Synchronisation des modifications et gestion des conflits de révision.
 - [x] Réseau ami facultatif : abonnements, abonnés, réciprocité et désabonnement.
@@ -13,7 +15,8 @@
 - [x] Tests SQL d'isolation, de réciprocité, de révocation et de mise à jour des agrégats.
 
 ## À valider dans le navigateur (prochaine session)
-- [ ] Création de compte, confirmation e-mail, connexion et déconnexion.
+- [ ] Tester la création d'un nouveau compte et la confirmation de l'adresse e-mail.
+- [ ] Tester la connexion, la déconnexion et la récupération du mot de passe.
 - [ ] Migration volontaire du journal d'origine, conservation d'une sauvegarde.
 - [ ] Enregistrement, rechargement et synchronisation entre deux appareils.
 - [ ] Test avec deux comptes : abonnement simple, abonnement retour, duel, désabonnement.
