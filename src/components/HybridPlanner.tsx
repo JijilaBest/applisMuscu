@@ -70,6 +70,7 @@ export function template(week: Date,program2027=true): Session[] {
   const key=dateKey(week);
   const plan=winterPlan[key];
   if(plan) return base.map(s=>s.id==='r1'?{...s,title:plan[0],minutes:plan[1],distanceKm:winterDistances[key][0],source:'Kiprun · jour adapté'}:s.id==='r2'?{...s,title:plan[2],minutes:plan[3],distanceKm:winterDistances[key][1],source:'Kiprun · jour adapté'}:s.id==='r3'?{...s,title:plan[4],minutes:plan[5],distanceKm:winterDistances[key][2],source:'Kiprun · jour adapté'}:s.sport==='Force'?{...s,minutes:40}:s);
+  if(key<'2027-03-01')return base;
   if(key==='2027-03-01') return [
     {...base[0],title:'Full body léger, sans fatigue des jambes',minutes:30},
     {...base[1],title:'7 km endurance facile',minutes:51,distanceKm:7,source:'Kiprun'},
