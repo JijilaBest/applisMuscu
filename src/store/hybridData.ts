@@ -215,3 +215,27 @@ export function formatRunTime(minutes:number){
  const total=Math.round(minutes*60),h=Math.floor(total/3600),m=Math.floor(total/60)%60,s=total%60;
  return (h?h+' h ':'')+m+' min '+String(s).padStart(2,'0')+' s';
 }
+
+export type ReportPeriod = 'week'|'month'|'year';
+function calendarDay(d:Date,offset=0){return new Date(d.getFullYear(),d.getMonth(),d.getDate()+offset);}
+export function reportRange(period:ReportPeriod,anchor:Date){
+ const y=anchor.getFullYear(),m=anchor.getMonth();
+ const start=period==='week'?calendarDay(anchor,-(anchor.getDay()+6)%7):period==='month'?new Date(y,m,1):new Date(y,0,1);
+ const end=period==='week'?calendarDay(start,6):period==='month'?new Date(y,m+1,0):new Date(y,11,31);
+ return {start,end,from:localDate(start),to:localDate(end)};
+}
+export function shiftReportPeriod(period:ReportPeriod,anchor:Date,offset:number){
+ const {start}=reportRange(period,anchor);
+ return period==='week'?calendarDay(start,offset*7):period==='month'?new Date(start.getFullYear(),start.getMonth()+offset,1):new Date(start.getFullYear()+offset,0,1);
+}
+export function reportComparisonRange(period:ReportPeriod,anchor:Date,today:Date){
+ const current=reportRange(period,anchor),previous=reportRange(period,shiftReportPeriod(period,anchor,-1));
+ const todayKey=localDate(today),to=current.to<todayKey?current.to:todayKey;
+ if(todayKey<current.from)return {current:{from:current.from,to},previous:{from:previous.from,to:previous.from},comparable:false};
+ const elapsed=Math.round((Date.UTC(today.getFullYear(),today.getMonth(),today.getDate())-Date.UTC(current.start.getFullYear(),current.start.getMonth(),current.start.getDate()))/86400000);
+ const priorCutoff=localDate(calendarDay(previous.start,elapsed));
+ return {current:{from:current.from,to},previous:{from:previous.from,to:current.to<=todayKey?previous.to:priorCutoff<previous.to?priorCutoff:previous.to},comparable:true};
+}
+export function reportActivities(activities:Activity[],from:string,to:string){
+ return activities.filter(a=>a.date>=from&&a.date<=to);
+}
