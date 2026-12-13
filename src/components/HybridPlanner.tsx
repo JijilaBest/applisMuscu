@@ -115,10 +115,10 @@ export function legacyPlan(userId:string):PlanRecords{
 }
 export function sessionAdvice(s:Session){
   if(s.advice!==undefined)return s.advice;
-  if(s.title.includes('Full body A'))return 'Tractions assistées 3 × 5–6 ; squat ou presse 2 × 8 ; développé haltères 2 × 8–10 ; soulevé roumain 2 × 8 ; rowing 2 × 10 ; mollets et gainage. Garde 2–3 répétitions en réserve.';
+  if(s.title.includes('Full body A'))return 'Tractions assistées 3 × 5–6 ; squat ou presse 2 × 8 ; développé haltères 2 × 8–10 ; soulevé roumain 2 × 8 ; rowing 2 × 10 ; mollets et gainage. Conserver 2–3 répétitions en réserve.';
   if(s.title.includes('Full body B'))return 'Tractions assistées 3 × 6–8 ; hip thrust 2 × 10 ; développé militaire 2 × 8–10 ; fentes bulgares 2 × 8/jambe ; tirage vertical 2 × 10 ; suspension et gainage. Jambes légères avant la sortie longue.';
-  if(s.sport==='Course')return s.title.includes('Semi-marathon')?'Départ prudent, effort maîtrisé. Alimentation et hydratation déjà testées. Aucun chrono imposé.':/endurance|footing|facile/i.test(s.title)?'Allure conversationnelle, respiration confortable. Ralentis si nécessaire.':'Échauffement progressif, blocs du programme puis retour au calme. Si fatigue inhabituelle, privilégie un footing facile ou le repos.';
-  if(s.sport==='Vélo')return '5 min faciles, pédalage confortable puis 5 min de retour au calme. Augmente la durée progressivement.';
+  if(s.sport==='Course')return s.title.includes('Semi-marathon')?'Départ prudent, effort maîtrisé. Alimentation et hydratation déjà testées. Aucun chrono imposé.':/endurance|footing|facile/i.test(s.title)?'Allure conversationnelle, respiration confortable. Ralentir si nécessaire.':'Échauffement progressif, blocs du programme puis retour au calme. Si fatigue inhabituelle, privilégier un footing facile ou le repos.';
+  if(s.sport==='Vélo')return '5 min faciles, pédalage confortable puis 5 min de retour au calme. Augmenter progressivement la durée.';
   if(s.sport==='Natation')return 'Respiration, flottaison et technique avec le maître-nageur. Pas de nage seule en eau libre.';
   return 'Repos, sommeil et alimentation suffisante. Mobilité douce facultative.';
 }
@@ -171,7 +171,7 @@ export function AnnualRoadmap({records,year,onWeek,events=[]}:{records:PlanRecor
    }
  }
  const monthNames=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
- return <section className="hy-card"><h3>Roadmap annuelle · {year}</h3><p>Chaque case correspond à une journée. Sélectionne une date pour ouvrir sa semaine.</p>
+ return <section className="hy-card"><h3>Roadmap annuelle · {year}</h3><p>Chaque case correspond à une journée. Sélectionner une date pour ouvrir la semaine correspondante.</p>
    <div className="hy-stats">{(['done','adapted','missed','pending'] as const).map(s=><div key={s}><small>{s==='pending'?'Passées à renseigner':statusText[s]}</small><b style={{color:s==='pending'?'#705c6b':statusColor[s]}}>{counts[s]}</b></div>)}</div>
    <div className="hy-legend">{(['done','adapted','missed','pending','rest'] as const).map(s=><span key={s}><i style={{background:statusColor[s]}}/>{s==='pending'?'Prévue / à renseigner':s==='rest'?'Repos':statusText[s]}</span>)}</div>
    <div className="hy-yeargrid">{monthNames.map((name,m)=>{
@@ -195,7 +195,7 @@ export default function HybridPlanner({records,onRecord,onCapture,initialWeek,ev
       <button className="hy-button" aria-label="Semaine suivante" onClick={()=>setStart(d=>addDays(d,7))}><ChevronRight/></button>
     </div>
     <section className="hy-card"><h3>{done} / {training.length} séances réalisées</h3><progress value={done} max={Math.max(1,training.length)}/><p>{training.reduce((n,s)=>n+s.minutes,0)} min indicatives · {training.filter(s=>s.sport==='Course').reduce((n,s)=>n+(s.distanceKm||0),0).toLocaleString('fr-FR',{maximumFractionDigits:2})} km de course renseignés</p></section>
-    {events.filter(e=>e.date>=dateKey(start)&&e.date<=dateKey(addDays(start,6))).map(e=><section className="hy-card" key={e.id} style={{borderLeft:'4px solid #a04c83'}}><strong>★ {e.title}</strong><small>{e.date}{e.tentative?' · à confirmer':''} · {e.done?'Terminée':'Prévue'}</small><small>Adapte les séances autour de cette compétition.</small></section>)}
+    {events.filter(e=>e.date>=dateKey(start)&&e.date<=dateKey(addDays(start,6))).map(e=><section className="hy-card" key={e.id} style={{borderLeft:'4px solid #a04c83'}}><strong>★ {e.title}</strong><small>{e.date}{e.tentative?' · à confirmer':''} · {e.done?'Terminée':'Prévue'}</small><small>Prévoir une adaptation des séances autour de cette compétition.</small></section>)}
     {sessions.map(s=><SessionCard key={sessionKey(start,s.id)} s={s} start={start} records={records} onRecord={onRecord} onCapture={onCapture}/>)}
     <small>Les adaptations sont enregistrées par semaine. Les modèles saisonniers restent indicatifs hors séances Kiprun fournies.</small>
   </div>;
