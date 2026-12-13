@@ -13,6 +13,8 @@ const MAINTENANCE_MODE = false;
 
 function App() {
   const [activeTab, setActiveTab] = useState('hybrid');
+  const [homeNavigation,setHomeNavigation]=useState(0);
+  function navigate(tab:string){setActiveTab(tab);if(tab==='hybrid')setHomeNavigation(n=>n+1);}
   const [currentUser, setCurrentUser] = useState<UserProfileType | null>(null);
   const store = useAppStore();
 
@@ -67,14 +69,14 @@ function App() {
   return (
     <Layout 
       activeTab={activeTab} 
-      setActiveTab={setActiveTab} 
+      setActiveTab={navigate} 
       currentUser={currentUser} 
       onLogout={() => {
         store.logout();
         setCurrentUser(null);
       }}
     >
-      {(activeTab === 'hybrid' || activeTab === 'new-session') && <HybridHub key={currentUser.id+':'+activeTab} userId={currentUser.id} history={appUser?.history} initialTab={activeTab === 'new-session' ? 'Journal' : 'Aujourd’hui'} />}
+      {(activeTab === 'hybrid' || activeTab === 'new-session') && <HybridHub key={currentUser.id+':'+activeTab+':'+homeNavigation} userId={currentUser.id} history={appUser?.history} initialTab={activeTab === 'new-session' ? 'Journal' : 'Aujourd’hui'} />}
       {activeTab === 'profile' && (
         <UserProfile 
           currentUser={currentUser} 
