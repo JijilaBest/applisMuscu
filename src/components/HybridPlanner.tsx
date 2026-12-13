@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { PlanRecord, PlanRecords, PlanStatus } from '../store/hybridData';
+import type { PlanRecord, PlanRecords, PlanStatus, Event } from '../store/hybridData';
 import { Bike, CalendarDays, ChevronLeft, ChevronRight, Dumbbell, Footprints, Waves, Coffee } from 'lucide-react';
 
 type Sport = 'Force' | 'Course' | 'Vélo' | 'Natation' | 'Repos';
@@ -155,7 +155,7 @@ export function SessionCard({s,start,records,onRecord,onCapture}:{s:Session;star
    </form>}
  </article>;
 }
-export function AnnualRoadmap({records,year,onWeek}:{records:PlanRecords;year:number;onWeek:(d:Date)=>void}){
+export function AnnualRoadmap({records,year,onWeek,events=[]}:{records:PlanRecords;year:number;onWeek:(d:Date)=>void;events?:Event[]}){
  const today=dateKey(new Date()),first=new Date(year,0,1),last=new Date(year,11,31);
  const counts={done:0,adapted:0,missed:0,pending:0};
  const lookup=new Map<string,{status:keyof typeof statusColor;detail:string}>();
@@ -176,25 +176,26 @@ export function AnnualRoadmap({records,year,onWeek}:{records:PlanRecords;year:nu
    <div className="hy-legend">{(['done','adapted','missed','pending','rest'] as const).map(s=><span key={s}><i style={{background:statusColor[s]}}/>{s==='pending'?'Prévue / à renseigner':s==='rest'?'Repos':statusText[s]}</span>)}</div>
    <div className="hy-yeargrid">{monthNames.map((name,m)=>{
      const offset=(new Date(year,m,1).getDay()+6)%7,daysCount=new Date(year,m+1,0).getDate();
-     return <div key={name}><b>{name}</b><div className="hy-monthgrid">{['L','M','M','J','V','S','D'].map((v,i)=><small key={'h'+i}>{v}</small>)}{Array.from({length:offset},(_,i)=><span key={'e'+i}/>)}{Array.from({length:daysCount},(_,i)=>{const d=new Date(year,m,i+1),key=dateKey(d),v=lookup.get(key)!;return <button key={key} type="button" aria-label={key+' '+v.detail} title={key+' · '+v.detail} style={{background:statusColor[v.status],color:['done','adapted','missed'].includes(v.status)?'white':'#442541',outline:key===today?'2px solid #442541':undefined}} onClick={()=>onWeek(monday(d))}>{i+1}</button>;})}</div></div>;
+     return <div key={name}><b>{name}</b><div className="hy-monthgrid">{['L','M','M','J','V','S','D'].map((v,i)=><small key={'h'+i}>{v}</small>)}{Array.from({length:offset},(_,i)=><span key={'e'+i}/>)}{Array.from({length:daysCount},(_,i)=>{const d=new Date(year,m,i+1),key=dateKey(d),v=lookup.get(key)!,races=events.filter(e=>e.date===key),raceText=races.map(e=>e.title+(e.tentative?' (à confirmer)':'')).join(' / ');return <button key={key} type="button" aria-label={key+' '+v.detail+(raceText?' · Compétition : '+raceText:'')} title={key+' · '+v.detail+(raceText?' · '+raceText:'')} style={{background:statusColor[v.status],color:['done','adapted','missed'].includes(v.status)?'white':'#442541',outline:key===today?'2px solid #442541':races.length?'2px solid #a04c83':undefined,outlineOffset:races.length?-2:undefined}} onClick={()=>onWeek(monday(d))} >{i+1}{races.length>0&&<sup style={{fontSize:8}}>★</sup>}</button>;})}</div></div>;
    })}</div>
-   <small>En cas de plusieurs séances : rouge si l’une est non réalisée, jaune si l’une est adaptée, vert si toutes sont réalisées. Les jours non renseignés restent neutres : aucune séance manquée n’est inventée.</small>
+   <small>★ Compétition programmée (date à confirmer si indiquée dans la liste). En cas de plusieurs séances : rouge si l’une est non réalisée, jaune si l’une est adaptée, vert si toutes sont réalisées. Les jours non renseignés restent neutres : aucune séance manquée n’est inventée.</small>
  </section>;
 }
-export default function HybridPlanner({records,onRecord,onCapture,initialWeek}:Props&{initialWeek?:Date}){
+export default function HybridPlanner({records,onRecord,onCapture,initialWeek,events=[]}:Props&{initialWeek?:Date;events?:Event[]}){
   const [start,setStart]=useState(()=>initialWeek||monday(new Date()));
   const [year,setYear]=useState(initialWeek?.getFullYear()||2027);
   const sessions=plannedSessions(start,records),training=sessions.filter(s=>s.sport!=='Repos');
   const done=training.filter(s=>records[sessionKey(start,s.id)]?.status==='done').length;
   return <div className="flex flex-col gap-4">
     <div className="hy-card"><h3>Ma feuille de route</h3><label className="hy-field">Année<select value={year} onChange={e=>setYear(Number(e.target.value))}>{Array.from(new Set([2026,2027,2028,new Date().getFullYear()])).sort().map(y=><option key={y}>{y}</option>)}</select></label></div>
-    <AnnualRoadmap records={records} year={year} onWeek={d=>{setStart(d);document.getElementById('hy-week')?.scrollIntoView({behavior:'smooth',block:'start'});}}/>
+    <AnnualRoadmap events={events} records={records} year={year} onWeek={d=>{setStart(d);document.getElementById('hy-week')?.scrollIntoView({behavior:'smooth',block:'start'});}}/>
     <div id="hy-week" className="hy-card hy-between" style={{scrollMarginTop:140}}>
       <button className="hy-button" aria-label="Semaine précédente" onClick={()=>setStart(d=>addDays(d,-7))}><ChevronLeft/></button>
       <div style={{textAlign:'center'}}><CalendarDays size={18}/><strong style={{display:'block'}}>{fmt.format(start)} – {fmt.format(addDays(start,6))} {addDays(start,6).getFullYear()}</strong><button className="hy-link" onClick={()=>setStart(monday(new Date()))}>Cette semaine</button></div>
       <button className="hy-button" aria-label="Semaine suivante" onClick={()=>setStart(d=>addDays(d,7))}><ChevronRight/></button>
     </div>
     <section className="hy-card"><h3>{done} / {training.length} séances réalisées</h3><progress value={done} max={Math.max(1,training.length)}/><p>{training.reduce((n,s)=>n+s.minutes,0)} min indicatives · {training.filter(s=>s.sport==='Course').reduce((n,s)=>n+(s.distanceKm||0),0).toLocaleString('fr-FR',{maximumFractionDigits:2})} km de course renseignés</p></section>
+    {events.filter(e=>e.date>=dateKey(start)&&e.date<=dateKey(addDays(start,6))).map(e=><section className="hy-card" key={e.id} style={{borderLeft:'4px solid #a04c83'}}><strong>★ {e.title}</strong><small>{e.date}{e.tentative?' · à confirmer':''} · {e.done?'Terminée':'Prévue'}</small><small>Adapte les séances autour de cette compétition.</small></section>)}
     {sessions.map(s=><SessionCard key={sessionKey(start,s.id)} s={s} start={start} records={records} onRecord={onRecord} onCapture={onCapture}/>)}
     <small>Les adaptations sont enregistrées par semaine. Les modèles saisonniers restent indicatifs hors séances Kiprun fournies.</small>
   </div>;
