@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { emptyData, goalProgress, monthly, parseData, withActivityIndicators, sportSummary, activityRate, withCompetitionCalendar, withCompetitionGoals, runningResults, runningRecords, formatRunTime } from '../src/store/hybridData.ts';
+import { emptyData, goalProgress, monthly, parseData, withActivityIndicators, sportSummary, activityRate, withCompetitionCalendar, withCompetitionGoals, runningResults, runningRecords, formatRunTime, reportRange, shiftReportPeriod, reportComparisonRange, reportActivities } from '../src/store/hybridData.ts';
 test('gauge for increasing and decreasing targets',()=>{
  const g={id:'g',title:'Test',category:'Force',unit:'rep',baseline:1,current:3,target:5,direction:'up'};
  assert.equal(goalProgress(g),50);
@@ -90,4 +90,20 @@ test('shorter-distance estimates use average pace and never exceed completed dis
  const rec=runningRecords([run,{...run,id:'b',distance:10,minutes:58}]).find(r=>r.id==='run10');
  assert.equal(rec.measured.minutes,58);
  assert.equal(rec.estimated.minutes,60*10/10.6);
+});
+
+test('weekly and monthly reporting handles year boundaries and leap years',()=>{
+ const w=reportRange('week',new Date(2027,0,1));
+ assert.equal(w.from,'2026-12-28');assert.equal(w.to,'2027-01-03');
+ const m=reportRange('month',new Date(2028,1,29));
+ assert.equal(m.from,'2028-02-01');assert.equal(m.to,'2028-02-29');
+ assert.equal(reportRange('month',shiftReportPeriod('month',new Date(2027,0,31),1)).from,'2027-02-01');
+});
+test('current period comparison uses elapsed days and clips at previous month end',()=>{
+ const c=reportComparisonRange('month',new Date(2027,2,30),new Date(2027,2,30));
+ assert.equal(c.current.to,'2027-03-30');assert.equal(c.previous.to,'2027-02-28');
+ const w=reportComparisonRange('week',new Date(2027,0,6),new Date(2027,0,6));
+ assert.equal(w.current.from,'2027-01-04');assert.equal(w.previous.to,'2026-12-30');
+ const rows=[{id:'a',date:'2027-01-04',sport:'Course',minutes:40,distance:6,note:''},{id:'b',date:'2027-01-07',sport:'Course',minutes:30,distance:4,note:''}];
+ assert.equal(reportActivities(rows,w.current.from,w.current.to).length,1);
 });
