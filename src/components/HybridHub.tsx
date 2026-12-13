@@ -1,12 +1,13 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import type { FormEvent, ChangeEvent } from 'react';
 import HybridPlanner, { monday, plannedSessions, SessionCard, legacyPlan, sessionKey, AnnualRoadmap } from './HybridPlanner';
-import { SPORTS, emptyData, readData, parseData, localDate, goalProgress, monthly, withActivityIndicators, activityRate, sportSummary, withCompetitionCalendar, withCompetitionGoals, runningRecords, runningResults, formatRunTime } from '../store/hybridData';
-import type { Activity, Event, Goal, HybridData, Sport, Measurement, PlanRecord, ReportPeriod } from '../store/hybridData';
+import { SPORTS, emptyData, readData, parseData, localDate, goalProgress, monthly, withActivityIndicators, activityRate, sportSummary, withCompetitionCalendar, withCompetitionGoals, withGoalMilestones, runningRecords, runningResults, formatRunTime } from '../store/hybridData';
+import type { Activity, Event, Goal, HybridData, Sport, Measurement, PlanRecord, ReportPeriod, GoalMilestone } from '../store/hybridData';
 import type { WorkoutSession } from '../types';
 import QuickActivity from './QuickActivity';
 import PeriodReport from './PeriodReport';
+import GoalMilestones from './GoalMilestones';
 import type { ActivityLink } from './QuickActivity';
 import './HybridHub.css';
 
@@ -41,7 +42,7 @@ function GoalTrend({goal,measurements}:{goal:Goal;measurements:Measurement[]}){
  const y=(v:number)=>106-(v-lo)/span*84;
  return <details className="hy-trend"><summary>Historique · {rows.length} mesure(s)</summary><svg viewBox="0 0 300 130" role="img" aria-label={'Évolution '+goal.title} style={{width:'100%',maxHeight:160}}><line x1="14" x2="286" y1={y(goal.target)} y2={y(goal.target)} stroke="#b45309" strokeDasharray="4 4"/><polyline fill="none" stroke="#a04c83" strokeWidth="2.5" points={rows.map((r,i)=>x(i)+','+y(r.value)).join(' ')}/>{rows.map((r,i)=><circle key={i} cx={x(i)} cy={y(r.value)} r="3" fill="#a04c83"><title>{r.date} : {r.value} {goal.unit}</title></circle>)}<text x="14" y="12" fontSize="10" fill="#705c6b">{hi} {goal.unit}</text><text x="14" y="121" fontSize="10" fill="#705c6b">{lo} {goal.unit}</text></svg><small>Pointillés : cible actuelle. Meilleure mesure : {goal.direction==='up'?Math.max(...values):Math.min(...values)} {goal.unit}</small><div className="hy-history">{rows.slice().reverse().map((m,i)=><div className="hy-between" key={m.date+i}><span>{m.date}</span><b>{m.value} {goal.unit}</b></div>)}</div></details>;
 }
-function GoalEditor({goal,onSave,onDelete,measurements}:{goal:Goal;onSave:(g:Goal,date?:string)=>void;onDelete:()=>void;measurements:Measurement[]}){
+function GoalEditor({goal,onSave,onDelete,measurements,onMilestones}:{goal:Goal;onSave:(g:Goal,date?:string)=>void;onDelete:()=>void;measurements:Measurement[];onMilestones:(steps:GoalMilestone[],dueDate?:string)=>void}){
   const [base,setBase]=useState(goal.baseline===null?'':String(goal.baseline));
   const [current,setCurrent]=useState(goal.current===null?'':String(goal.current));
   const [target,setTarget]=useState(String(goal.target));
@@ -65,7 +66,7 @@ function GoalEditor({goal,onSave,onDelete,measurements}:{goal:Goal;onSave:(g:Goa
         <button className="hy-button hy-primary" type="submit">Enregistrer la mesure</button>
       </form>}
     </>}
-    <GoalTrend goal={goal} measurements={measurements}/>
+    <GoalMilestones goal={goal} measurements={measurements} onSave={onMilestones}/><GoalTrend goal={goal} measurements={measurements}/>
     <button className="hy-link" onClick={onDelete}>Retirer cet objectif</button>
   </article>;
 }
@@ -97,6 +98,8 @@ export default function HybridHub({userId,history=[],initialTab='Aujourd’hui'}
   const [initial]=useState(()=>{try{const saved=readData(key);return {data:{...saved,plan:{...legacyPlan(userId),...saved.plan}},error:''};}catch{return {data:emptyData(),error:'Lecture impossible. Une sauvegarde peut être restaurée ; vérifier le stockage avant toute modification.'};}});
   const [data,setData]=useState(initial.data),[notice,setNotice]=useState(initial.error);
   const [tab,setTab]=useState<Tab>(initialTab),[year,setYear]=useState(String(new Date().getFullYear())),[energy,setEnergy]=useState('normal');
+  useEffect(()=>{window.scrollTo({top:0,behavior:'instant'});},[tab]);
+  function goToTab(t:Tab){setTab(t);window.scrollTo({top:0,behavior:'instant'});}
   function save(next:HybridData){try{localStorage.setItem(key,JSON.stringify(next));setData(next);setNotice('Enregistré sur cet appareil.');return true;}catch{setNotice('Échec de sauvegarde : les modifications ne sont pas enregistrées.');return false;}}
   function changeGoal(g:Goal,date=localDate()){const old=data.goals.find(x=>x.id===g.id);const visible=view.goals.find(x=>x.id===g.id);const changed=g.current!==null&&visible?.current!==g.current;const updated={...g,current:changed||g.current===null?g.current:old?.current??null,baseline:g.baseline===visible?.baseline?old?.baseline??null:g.baseline};save({...data,goals:data.goals.map(x=>x.id===g.id?updated:x),measurements:changed?[...data.measurements,{date,goalId:g.id,value:g.current!}]:data.measurements});}
   const view=withActivityIndicators(data);
@@ -112,7 +115,7 @@ export default function HybridHub({userId,history=[],initialTab='Aujourd’hui'}
   function openCapture(link?:ActivityLink){setCapture({link,existing:link?data.activities.find(a=>a.planKey===link.key):undefined});}
   function openSession(s:import('./HybridPlanner').Session,start:Date){if(s.sport==='Repos')return;openCapture({key:sessionKey(start,s.id),title:s.title,sport:s.sport,minutes:s.minutes,distanceKm:s.distanceKm,date:localDate(new Date(start.getFullYear(),start.getMonth(),start.getDate()+s.day))});}
   function download(){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='hybrid-backup-'+localDate()+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-  async function restore(e:ChangeEvent<HTMLInputElement>){const file=e.target.files?.[0];e.target.value='';if(!file)return;try{if(file.size>20_000_000)throw new Error('Fichier trop volumineux.');const next=parseData(JSON.parse(await file.text()));if(window.confirm('Remplacer le journal hybride, les objectifs et les compétitions de ce profil par cette sauvegarde ? Les anciennes séances Supabase restent intactes.'))save(next);}catch(err){setNotice(err instanceof Error?err.message:'Import impossible.');}}
+  async function restore(e:ChangeEvent<HTMLInputElement>){const file=e.target.files?.[0];e.target.value='';if(!file)return;try{if(file.size>20_000_000)throw new Error('Fichier trop volumineux.');const parsed=parseData(JSON.parse(await file.text()));const next=parsed.competitionPreset===1?withGoalMilestones(parsed):parsed;if(window.confirm('Remplacer le journal hybride, les objectifs et les compétitions de ce profil par cette sauvegarde ? Les anciennes séances Supabase restent intactes.'))save(next);}catch(err){setNotice(err instanceof Error?err.message:'Import impossible.');}}
   const today=new Date(),date=localDate(today),day=(today.getDay()+6)%7,planned=plannedSessions(monday(today),records,data.competitionPreset===1).filter(s=>s.day===day);
   const complete=view.goals.filter(g=>goalProgress(g)===100).length;
   const events=[...view.events].sort((a,b)=>(a.date||a.month+'-31').localeCompare(b.date||b.month+'-31'));
@@ -129,7 +132,7 @@ export default function HybridHub({userId,history=[],initialTab='Aujourd’hui'}
   const swimM=round(yearRows.filter(a=>a.sport==='Natation').reduce((n,a)=>n+(a.distance||0),0));
   return <div className="hy-hub">
     <header className="hy-hero"><small>MON PROJET SPORTIF</small><h2>Hybrid Athlete</h2><p>Force • Endurance • Technique • Récupération</p><div className="hy-between"><span>{complete}/{data.goals.length} objectifs réalisés</span><strong>{data.goals.length?Math.round(complete/data.goals.length*100):0}%</strong></div><progress max={Math.max(1,data.goals.length)} value={complete} aria-label="Objectifs réalisés"/></header>
-    <div className="hy-tabs" aria-label="Navigation hybride">{tabs.map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</div>
+    <div className="hy-tabs" aria-label="Navigation hybride">{tabs.map(t=><button key={t} aria-pressed={tab===t} onClick={()=>goToTab(t)}>{t}</button>)}</div>
     {notice&&<p role="status" className="hy-notice">{notice}</p>}
     {capture&&<QuickActivity key={capture.existing?.id||capture.link?.key||'new'} link={capture.link} existing={capture.existing} events={events} onSave={addActivity} onCancel={()=>setCapture(null)}/>}
     {tab==='Aujourd’hui'&&<>
@@ -159,7 +162,7 @@ export default function HybridHub({userId,history=[],initialTab='Aujourd’hui'}
       <section className="hy-card"><h3>Mes priorités</h3>{data.competitionPreset!==1&&<button className="hy-button" onClick={()=>save(withCompetitionGoals(withCompetitionCalendar(data)))}>Activer le programme Hybrid 2027</button>}{view.goals.filter(g=>goalProgress(g)!==100).slice(0,3).map(g=><div key={g.id} className="hy-today"><b>{g.title}</b><span>{goalProgress(g)===null?'À renseigner':goalProgress(g)+' %'}</span></div>)}<button className="hy-button" onClick={()=>setTab('Objectifs')}>Tous mes objectifs</button></section>
     </>}
     {tab==='Planning'&&<><HybridPlanner program2027={data.competitionPreset===1} initialWeek={selectedWeek} events={events} records={records} onRecord={recordSession} onCapture={openSession}/><h3>Mes compétitions</h3>{data.competitionPreset!==1&&<section className="hy-card"><p>Modèle facultatif : calendrier de compétitions et objectifs Hybrid 2027.</p><button className="hy-button" onClick={()=>save(withCompetitionGoals(withCompetitionCalendar(data)))}>Activer le programme Hybrid 2027</button></section>}{events.map(e=><EventEditor key={e.id} event={e} linked={data.activities.some(a=>a.eventId===e.id&&a.date===e.date)} onSave={v=>save({...data,events:data.events.map(x=>x.id===v.id?(data.activities.some(a=>a.eventId===x.id&&a.date===x.date)?{...v,done:x.done,resultMinutes:x.resultMinutes,distanceKm:x.distanceKm}:v):x)})} onRemove={()=>{if(window.confirm('Retirer cette compétition ?'))save({...data,events:data.events.filter(x=>x.id!==e.id)});}}/>)}<AddEvent onAdd={e=>save({...data,events:[...data.events,e]})}/><small>Les dates ajoutées sont des repères personnels ; elles ne recalculent pas automatiquement le plan.</small></>}
-    {tab==='Objectifs'&&<><RunningRecords activities={data.activities} events={events} goals={view.goals}/><section className="hy-card"><h3>Objectifs</h3><p>Les jauges numériques mesurent la progression entre le point de départ et la cible. Un objectif atteint compte pour 100 %. Les activités renseignées alimentent automatiquement les records compatibles. Les autres mesures restent manuelles. Les équivalents estimés sont présentés séparément des records mesurés.</p></section>{view.goals.map(g=><GoalEditor key={g.id} goal={g} measurements={view.measurements} onSave={changeGoal} onDelete={()=>{if(window.confirm('Retirer cet objectif ?'))save({...data,goals:data.goals.filter(x=>x.id!==g.id)});}}/>)}<AddGoal onAdd={g=>save({...data,goals:[...data.goals,g]})}/></>}
+    {tab==='Objectifs'&&<><RunningRecords activities={data.activities} events={events} goals={view.goals}/><section className="hy-card"><h3>Objectifs</h3><p>Les jauges numériques mesurent la progression entre le point de départ et la cible. Un objectif atteint compte pour 100 %. Les activités renseignées alimentent automatiquement les records compatibles. Les autres mesures restent manuelles. Les équivalents estimés sont présentés séparément des records mesurés.</p></section>{view.goals.map(g=><GoalEditor key={g.id} goal={g} measurements={view.measurements} onSave={changeGoal} onMilestones={(milestones,dueDate)=>save({...data,goals:data.goals.map(x=>x.id===g.id?{...x,milestones,dueDate}:x)})} onDelete={()=>{if(window.confirm('Retirer cet objectif ?'))save({...data,goals:data.goals.filter(x=>x.id!==g.id)});}}/>)}<AddGoal onAdd={g=>save({...data,goals:[...data.goals,g]})}/></>}
     {tab==='Journal'&&<>
       <section className="hy-card"><h3>Historique de mes activités</h3><p>Historique des séances passées. La saisie quotidienne se fait dans Aujourd’hui ; le bouton + permet d’ajouter une activité supplémentaire.</p><label className="hy-field">Discipline<select value={journalSport} onChange={e=>setJournalSport(e.target.value as Sport|'Tous')}><option>Tous</option>{SPORTS.map(s=><option key={s}>{s}</option>)}</select></label></section>
       {combined.activities.filter(a=>journalSport==='Tous'||a.sport===journalSport).slice().sort((a,b)=>b.date.localeCompare(a.date)).map(a=>{const legacy=a.id.startsWith('gym-');return <article key={a.id} className="hy-card" style={{borderLeft:'4px solid '+colors[a.sport]}}><div className="hy-between"><b>{a.sport}</b><small>{a.date}</small></div><p>{duration(a.minutes)}{a.distance!==undefined?' · '+a.distance+' '+(a.sport==='Natation'?'m':'km'):''}{a.effort?' · Effort '+a.effort+'/10':''}</p>{a.distance!==undefined&&<p>{activityRate(a)}</p>}{a.pullups!==undefined&&<small>Tractions libres : {a.pullups}</small>}{a.note&&<p>{a.note}</p>}{a.strengthSets&&a.strengthSets.length>0&&<details><summary>{a.strengthSets.length} séries réalisées · {round(a.strengthSets.reduce((n,s)=>n+s.reps*s.weight,0))} kg de volume</summary>{a.strengthSets.map((s,i)=><div className="hy-between" key={i}><span>{s.exercise}</span><b>{s.reps} × {s.weight} kg</b></div>)}</details>}{legacy?<small>Ancienne séance Supabase · conservée en lecture seule.</small>:<><button className="hy-button" onClick={()=>setCapture({existing:a})}>Modifier</button><button className="hy-link" onClick={()=>{if(window.confirm('Supprimer cette activité ?'))save({...data,activities:data.activities.filter(x=>x.id!==a.id)});}}>Supprimer</button></>}</article>;})}
