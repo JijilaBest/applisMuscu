@@ -18,13 +18,21 @@ const valid=(v:number|null)=>v===null||(Number.isFinite(v)&&v>=0);
 const duration=(m:number)=>Math.floor(m/60)+' h '+Math.round(m%60)+' min';
 const directions={up:'Augmenter',down:'Diminuer'} as const;
 
+function sessionGuide(sport:string,title:string){
+  if(title.includes('Full body A')) return 'Tractions assistées 3 × 5–6 ; squat ou presse 2 × 8 ; développé haltères 2 × 8–10 ; soulevé roumain 2 × 8 ; rowing 2 × 10 ; mollets et gainage. Garde 2–3 répétitions en réserve.';
+  if(title.includes('Full body B')) return 'Tractions assistées 3 × 6–8 ; hip thrust 2 × 10 ; développé militaire 2 × 8–10 ; fentes bulgares 2 × 8 par jambe ; tirage vertical 2 × 10 ; suspension et gainage. Réduis les jambes avant une sortie longue.';
+  if(sport==='Course') return title.includes('Semi-marathon')?'Départ prudent, effort maîtrisé, alimentation et hydratation déjà testées. Aucun chrono imposé.':title.toLowerCase().includes('endurance')||title.toLowerCase().includes('facile')?'Cours à une allure permettant de parler en phrases complètes. Ralentis si nécessaire.':'Échauffement progressif, puis les blocs prévus par Kiprun et un retour au calme. N’ajoute pas de deuxième séance intense si tu récupères mal.';
+  if(sport==='Vélo') return 'Commence et termine par 5 minutes faciles. Pédale à une résistance confortable, sans chercher un record.';
+  if(sport==='Natation') return 'Travaille la respiration, la flottaison et la technique avec le maître-nageur. Pas de nage seule en eau libre.';
+  return 'Repos, sommeil et alimentation suffisante ; mobilité douce si tu en as envie.';
+}
 function GoalEditor({goal,onSave,onDelete}:{goal:Goal;onSave:(g:Goal)=>void;onDelete:()=>void}){
   const [base,setBase]=useState(goal.baseline===null?'':String(goal.baseline));
   const [current,setCurrent]=useState(goal.current===null?'':String(goal.current));
   const [target,setTarget]=useState(String(goal.target));
   const [editing,setEditing]=useState(false);
   const p=goalProgress(goal);
-  const milestone=goal.category==='Projet'&&goal.unit==='';
+  const milestone=goal.category==='Projet'&&goal.unit===''&&goal.target===1&&goal.direction==='up';
   const b=blank(base),c=blank(current),t=blank(target);
   return <article className="hy-card">
     <div className="hy-between"><small>{goal.category}</small><strong>{p===null?'À renseigner':p+' %'}</strong></div>
@@ -108,7 +116,7 @@ export default function HybridHub({userId,history=[]}:{userId:string;history?:Wo
     <div className="hy-tabs" aria-label="Navigation hybride">{tabs.map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</div>
     {notice&&<p role="status" className="hy-notice">{notice}</p>}
     {tab==='Aujourd’hui'&&<>
-      <section className="hy-card"><small>{today.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</small><h3>Ta séance du jour</h3>{planned.length?planned.map(s=><div key={s.id} className="hy-today"><b>{s.title}</b><span>{s.sport==='Repos'?'Repos':s.minutes+' min indicatives'}</span></div>):<p>Aucune séance prévue.</p>}
+      <section className="hy-card"><small>{today.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</small><h3>Ta séance du jour</h3>{planned.length?planned.map(s=><div key={s.id} className="hy-today"><b>{s.title}</b><span>{s.sport==='Repos'?'Repos':s.minutes+' min indicatives'}</span><small style={{width:'100%'}}>{sessionGuide(s.sport,s.title)}</small></div>):<p>Aucune séance prévue.</p>}
         <label className="hy-field">Comment te sens-tu ?<select value={energy} onChange={e=>setEnergy(e.target.value)}><option value="normal">En forme</option><option value="tired">Fatiguée / courbatures</option><option value="unwell">Malade ou symptômes inhabituels</option></select></label>
         <p className="hy-guide">{energy==='unwell'?'Arrête ou reporte la séance. Si symptômes inhabituels, demande un avis médical ; urgence si douleur thoracique, malaise ou essoufflement sévère.':energy==='tired'?'Choisis un effort facile, réduis la durée ou prends du repos. Ne rattrape pas les séances manquées.':'Respecte le contenu prévu, échauffe-toi et garde un effort contrôlé. Le programme reste adaptable.'}</p>
         <div className="hy-actions"><button className="hy-button hy-primary" onClick={()=>setTab('Planning')}>Voir ma semaine</button><button className="hy-button" onClick={()=>setTab('Journal')}>Saisir une séance</button></div></section>
