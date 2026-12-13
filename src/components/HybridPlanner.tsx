@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Bike, CalendarDays, ChevronLeft, ChevronRight, Dumbbell, Footprints, Waves, Coffee } from 'lucide-react';
 
 type Sport = 'Force' | 'Course' | 'Vélo' | 'Natation' | 'Repos';
-type Session = { id: string; day: number; sport: Sport; title: string; minutes: number };
+export type Session = { id: string; day: number; sport: Sport; title: string; minutes: number };
 type Status = 'done' | 'skipped';
 type WeekLog = Record<string, Status>;
 const days = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
@@ -34,24 +34,56 @@ const tri: Session[] = [
   { id: 'b2', day: 6, sport: 'Vélo', title: 'Sortie longue', minutes: 75 },
   { id: 'brick', day: 6, sport: 'Course', title: 'Transition vélo-course', minutes: 15 },
 ];
-function monday(date: Date) {
+export function monday(date: Date) {
   const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
   d.setDate(d.getDate() - (d.getDay() + 6) % 7);
   return d;
 }
-function addDays(date: Date, count: number) {
+export function addDays(date: Date, count: number) {
   const d = new Date(date);
   d.setDate(d.getDate() + count);
   return d;
 }
-function dateKey(d: Date) {
+export function dateKey(d: Date) {
   return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
 }
-function template(week: Date): Session[] {
+const winterPlan: Record<string, [string,number,string,number,string,number]> = {
+  '2026-12-14':['45 min endurance',45,'5 × 300 m (récup. 1 min)',52,'8 km endurance',59],
+  '2026-12-21':['50 min endurance',50,'2 500 m allure spécifique',54,'9 km endurance',66],
+  '2026-12-28':['45 min endurance',45,'4 × 400 m (récup. 200 m)',55,'10 km endurance',73],
+  '2027-01-04':['8 × 30/30',48,'2 000 m allure spécifique',51,'11 km endurance',81],
+  '2027-01-11':['50 min endurance',50,'4 × 500 m (récup. 200 m)',57,'9 km endurance',66],
+  '2027-01-18':['Test VMA si approprié',46,'3 000 m allure course',56,'13 km endurance',95],
+  '2027-01-25':['1 h endurance',60,'2 × 2 500 m allure spécifique',69,'14 km endurance',103],
+  '2027-02-01':['55 min endurance',55,'4 000 m tempo',56,'11 km endurance',81],
+  '2027-02-08':['3 × 2 500 m allure spécifique',81,'2 × (6 × 200 m)',55,'15 km endurance',111],
+  '2027-02-15':['40 min footing',40,'3 × 2 500 m allure spécifique',81,'16 km endurance',118],
+  '2027-02-22':['11 km endurance',81,'4 × 600 m (récup. 200 m)',59,'2 500 m allure spécifique',53],
+};
+export function template(week: Date): Session[] {
+  const key=dateKey(week);
+  const plan=winterPlan[key];
+  if(plan) return base.map(s=>s.id==='r1'?{...s,title:plan[0],minutes:plan[1]}:s.id==='r2'?{...s,title:plan[2],minutes:plan[3]}:s.id==='r3'?{...s,title:plan[4],minutes:plan[5]}:s.sport==='Force'?{...s,minutes:40}:s);
+  if(key==='2027-03-01') return [
+    {...base[0],title:'Full body léger, sans fatigue des jambes',minutes:30},
+    {...base[1],title:'7 km endurance facile',minutes:51},
+    {...base[2],title:'Vélo très doux ou repos',minutes:20},
+    {...base[3],title:'Footing facile, quelques accélérations si bien tolérées',minutes:30},
+    {...base[5],id:'restfri',day:4},base[5],
+    {...base[6],title:'Semi-marathon découverte · sans objectif de chrono',minutes:135}
+  ];
+  if(key==='2027-03-08') return [
+    {...base[5],id:'restmon',day:0},
+    {...base[5],id:'resttue',day:1},
+    {...swim,title:'Premier cours de natation, technique douce',minutes:30},
+    {...base[1],day:3,title:'Footing très facile ou repos selon récupération',minutes:25},
+    {...base[4],title:'Full body léger si récupération suffisante',minutes:30},
+    base[5],{...base[6],title:'Reprise facile, ou repos',minutes:35}
+  ];
   const month = addDays(week, 3).getMonth();
   if (month >= 5 && month <= 7) return tri;
   if (month >= 2 && month <= 4) return [...base.filter(s => s.id !== 'b1'), swim, { ...base[2], day: 4, minutes: 25 }].sort((a,b) => a.day - b.day);
-  if (month >= 8 && month <= 11) return base;
+  if (month >= 8 && month <= 11) return [...base, {...swim,day:4,minutes:35}].sort((a,b)=>a.day-b.day);
   return base;
 }
 const fmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });
