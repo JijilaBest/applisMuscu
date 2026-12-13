@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { emptyData, goalProgress, monthly, parseData, withActivityIndicators, sportSummary, activityRate, withCompetitionCalendar, withCompetitionGoals } from '../src/store/hybridData.ts';
+import { emptyData, goalProgress, monthly, parseData, withActivityIndicators, sportSummary, activityRate, withCompetitionCalendar, withCompetitionGoals, runningResults, runningRecords, formatRunTime } from '../src/store/hybridData.ts';
 test('gauge for increasing and decreasing targets',()=>{
  const g={id:'g',title:'Test',category:'Force',unit:'rep',baseline:1,current:3,target:5,direction:'up'};
  assert.equal(goalProgress(g),50);
@@ -73,4 +73,21 @@ test('race-linked activity establishes official result and milestone; generic pr
  assert.equal(v.goals.find(g=>g.id==='run10').current,49.5);
  assert.equal(v.goals.find(g=>g.id==='adidas-finish').current,1);
  assert.equal(withActivityIndicators(d).events.find(e=>e.id==='adidas-10k').done,false);
+});
+
+test('shorter-distance estimates use average pace and never exceed completed distance',()=>{
+ const run={id:'a',sport:'Course',date:'2027-01-05',minutes:60,distance:10.6,note:''};
+ const results=runningResults(run);
+ assert.deepEqual(results.map(r=>r.distanceId),['run5','run10']);
+ assert.equal(results[1].estimated,true);
+ assert.equal(formatRunTime(results[1].minutes),'56 min 36 s');
+ assert.deepEqual(runningResults({...run,distance:5.6}).map(r=>r.distanceId),['run5']);
+ assert.deepEqual(runningResults({...run,distance:20,minutes:120}).map(r=>[r.distanceId,r.minutes,r.estimated]),[['run5',30,true],['run10',60,true],['run20',120,false]]);
+ assert.equal(runningResults({...run,distance:21.0975,minutes:115}).at(-1).estimated,false);
+ assert.equal(runningResults({...run,sport:'Vélo'}).length,0);
+ const d=emptyData();
+ assert.equal(withActivityIndicators({...d,activities:[run]}).goals.find(g=>g.id==='run10').current,null);
+ const rec=runningRecords([run,{...run,id:'b',distance:10,minutes:58}]).find(r=>r.id==='run10');
+ assert.equal(rec.measured.minutes,58);
+ assert.equal(rec.estimated.minutes,60*10/10.6);
 });
