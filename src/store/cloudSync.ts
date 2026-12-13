@@ -9,15 +9,15 @@ type State={data:HybridData;revision:number;status:'loading'|'ready'|'saving'|'o
 const clean=(data:HybridData)=>parseData(JSON.parse(JSON.stringify(data)));
 const normalize=(data:HybridData)=>data.competitionPreset===1?withCompetitionGoals(data):data;
 async function readRemote(uid:string):Promise<Remote>{
- const {data,error}=await supabase.from('hybrid_accounts').select('snapshot,revision').eq('user_id',uid).maybeSingle().abortSignal(AbortSignal.timeout(15000));
+ const {data,error}=await supabase.from('hybrid_accounts').select('snapshot,revision').eq('user_id',uid).abortSignal(AbortSignal.timeout(15000)).maybeSingle();
  if(error)throw error;
  return data?{data:normalize(parseData(data.snapshot)),revision:Number(data.revision)}:{data:emptyData(),revision:0};
 }
 async function writeRemote(uid:string,pending:Pending):Promise<boolean>{
  const payload={snapshot:pending.data,revision:pending.base+1,updated_at:new Date().toISOString()};
  const response=pending.base===0
- ?await supabase.from('hybrid_accounts').insert({user_id:uid,...payload}).select('revision').maybeSingle().abortSignal(AbortSignal.timeout(15000))
- :await supabase.from('hybrid_accounts').update(payload).eq('user_id',uid).eq('revision',pending.base).select('revision').maybeSingle().abortSignal(AbortSignal.timeout(15000));
+ ?await supabase.from('hybrid_accounts').insert({user_id:uid,...payload}).select('revision').abortSignal(AbortSignal.timeout(15000)).maybeSingle()
+ :await supabase.from('hybrid_accounts').update(payload).eq('user_id',uid).eq('revision',pending.base).select('revision').abortSignal(AbortSignal.timeout(15000)).maybeSingle();
  if(response.error){if(response.error.code==='23505')return false;throw response.error;}
  return !!response.data;
 }
@@ -32,7 +32,7 @@ export function useCloudSync(uid:string){
   running.current=true;
   try{
    while(pending.current&&alive.current){
-    const p=pending.current;set({status:'saving',message:'Synchronisation en cours…'});
+    const p:Pending=pending.current;set({status:'saving',message:'Synchronisation en cours…'});
     const ok=await writeRemote(uid,p);
     if(!alive.current)break;
     if(!ok){
