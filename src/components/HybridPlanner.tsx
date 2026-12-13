@@ -181,9 +181,9 @@ export function AnnualRoadmap({records,year,onWeek}:{records:PlanRecords;year:nu
    <small>En cas de plusieurs séances : rouge si l’une est non réalisée, jaune si l’une est adaptée, vert si toutes sont réalisées. Les jours non renseignés restent neutres : aucune séance manquée n’est inventée.</small>
  </section>;
 }
-export default function HybridPlanner({records,onRecord,onCapture}:Props){
-  const [start,setStart]=useState(()=>monday(new Date()));
-  const [year,setYear]=useState(2027);
+export default function HybridPlanner({records,onRecord,onCapture,initialWeek}:Props&{initialWeek?:Date}){
+  const [start,setStart]=useState(()=>initialWeek||monday(new Date()));
+  const [year,setYear]=useState(initialWeek?.getFullYear()||2027);
   const sessions=plannedSessions(start,records),training=sessions.filter(s=>s.sport!=='Repos');
   const done=training.filter(s=>records[sessionKey(start,s.id)]?.status==='done').length;
   return <div className="flex flex-col gap-4">
