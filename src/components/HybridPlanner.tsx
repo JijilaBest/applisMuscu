@@ -1,10 +1,9 @@
 import { useState } from 'react';
+import type { PlanRecord, PlanRecords, PlanStatus } from '../store/hybridData';
 import { Bike, CalendarDays, ChevronLeft, ChevronRight, Dumbbell, Footprints, Waves, Coffee } from 'lucide-react';
 
 type Sport = 'Force' | 'Course' | 'Vélo' | 'Natation' | 'Repos';
-export type Session = { id: string; day: number; sport: Sport; title: string; minutes: number; distanceKm?: number; source?: string };
-type Status = 'done' | 'skipped';
-type WeekLog = Record<string, Status>;
+export type Session = { id: string; day: number; sport: Sport; title: string; minutes: number; distanceKm?: number; source?: string; advice?:string };
 const days = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 const sports = {
   Force: { icon: Dumbbell, color: '#A855F7' },
@@ -93,74 +92,109 @@ export function template(week: Date): Session[] {
   return base;
 }
 const fmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });
-function readLog(key: string): WeekLog {
-  try {
-    const raw = JSON.parse(localStorage.getItem(key) || '{}') as unknown;
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
-    return Object.fromEntries(Object.entries(raw).filter(([, value]) => value === 'done' || value === 'skipped')) as WeekLog;
-  } catch { return {}; }
+export function sessionKey(start:Date,id:string){return dateKey(start)+':'+id;}
+export function plannedSessions(start:Date,records:PlanRecords){
+  return template(start).map(s=>({...s,...records[sessionKey(start,s.id)]?.edit})).sort((a,b)=>a.day-b.day);
 }
-function Week({ userId, start }: { userId: string; start: Date }) {
-  const key = 'hybrid-week-v1:' + userId + ':' + dateKey(start);
-  const [log, setLog] = useState<WeekLog>(() => readLog(key));
-  const [warning, setWarning] = useState('');
-  const sessions = template(start);
-  const training = sessions.filter(s => s.sport !== 'Repos');
-  const knownKm = sessions.filter(s=>s.sport==='Course').reduce((n,s)=>n+(s.distanceKm??0),0);
-  const done = training.filter(s => log[s.id] === 'done').length;
-  function change(id: string, value: Status) {
-    const next = { ...log };
-    if (next[id] === value) delete next[id]; else next[id] = value;
-    setLog(next);
-    try { localStorage.setItem(key, JSON.stringify(next)); setWarning(''); }
-    catch { setWarning('Enregistrement local indisponible : les changements risquent de ne pas être conservés.'); }
-  }
-  return <div className="flex flex-col gap-4">
-    <section className="glass-card" style={{padding: '1rem'}}>
-      <h3>{done} / {training.length} séances prévues terminées</h3>
-      <progress value={done} max={training.length} style={{width: '100%'}} />
-      {knownKm>0 && <p>Distance de course renseignée : {knownKm.toLocaleString('fr-FR',{maximumFractionDigits:2})} km</p>}
-      <p style={{fontSize: '.85rem', color: 'var(--text-muted)'}}>Durée indicative : {training.reduce((sum,s) => sum+s.minutes,0)} min. Ajuste selon ton plan de course et ta récupération.</p>
-      {warning && <p role="alert">{warning}</p>}
-    </section>
-    {sessions.map(s => {
-      const { icon: Icon, color } = sports[s.sport];
-      return <article className="glass-card" key={s.id} style={{padding:'1rem', borderLeft: '4px solid '+color}}>
-        <div className="flex items-center gap-3">
-          <Icon color={color} size={24}/>
-          <div style={{flex:1}}>
-            <small style={{color:'var(--text-muted)'}}>{days[s.day]} {fmt.format(addDays(start,s.day))} · {s.sport}</small>
-            <h4 style={{margin:'.25rem 0'}}>{s.title}</h4>
-            {s.minutes > 0 && <small>{s.minutes} min indicatives{ s.distanceKm !== undefined ? ' · '+s.distanceKm.toLocaleString('fr-FR',{maximumFractionDigits:2})+' km' : ''}</small>}{s.source && <small style={{display:'block',color:'var(--text-muted)'}}>{s.source}</small>}
-          </div>
-        </div>
-        {s.sport !== 'Repos' && <div className="flex gap-2" style={{marginTop:'.75rem',flexWrap:'wrap'}}>
-          <button type="button" className="btn-primary" aria-pressed={log[s.id]==='done'} onClick={()=>change(s.id,'done')} style={{padding:'.5rem .75rem',opacity:log[s.id]==='done'?1:.7}}>{log[s.id]==='done'?'Terminée ✓':'Marquer terminée'}</button>
-          <button type="button" aria-pressed={log[s.id]==='skipped'} onClick={()=>change(s.id,'skipped')} style={{padding:'.5rem .75rem',border:'1px solid var(--border-glass)',borderRadius:8}}>{log[s.id]==='skipped'?'Allégée / reportée ✓':'Allégée / reportée'}</button>
-        </div>}
-      </article>;
-    })}
-    <small style={{color:'var(--text-muted)'}}>Suivi enregistré uniquement sur cet appareil, par profil et par semaine. Il ne modifie pas le journal de musculation existant.</small>
-  </div>;
+export function legacyPlan(userId:string):PlanRecords{
+  const result:PlanRecords={};
+  try{
+    const prefix='hybrid-week-v1:'+userId+':';
+    for(let i=0;i<localStorage.length;i++){
+      const key=localStorage.key(i);
+      if(!key?.startsWith(prefix))continue;
+      try{
+        const obj=JSON.parse(localStorage.getItem(key)||'{}');
+        for(const [id,value] of Object.entries(obj)){
+          if(value==='done'||value==='skipped')result[key.slice(prefix.length)+':'+id]={status:value==='done'?'done':'adapted'};
+        }
+      }catch{ /* ignore damaged legacy week */ }
+    }
+  }catch{ /* storage unavailable */ }
+  return result;
 }
-export default function HybridPlanner({ userId }: { userId: string }) {
-  const [start, setStart] = useState(() => monday(new Date()));
+export function sessionAdvice(s:Session){
+  if(s.advice!==undefined)return s.advice;
+  if(s.title.includes('Full body A'))return 'Tractions assistées 3 × 5–6 ; squat ou presse 2 × 8 ; développé haltères 2 × 8–10 ; soulevé roumain 2 × 8 ; rowing 2 × 10 ; mollets et gainage. Garde 2–3 répétitions en réserve.';
+  if(s.title.includes('Full body B'))return 'Tractions assistées 3 × 6–8 ; hip thrust 2 × 10 ; développé militaire 2 × 8–10 ; fentes bulgares 2 × 8/jambe ; tirage vertical 2 × 10 ; suspension et gainage. Jambes légères avant la sortie longue.';
+  if(s.sport==='Course')return s.title.includes('Semi-marathon')?'Départ prudent, effort maîtrisé. Alimentation et hydratation déjà testées. Aucun chrono imposé.':/endurance|footing|facile/i.test(s.title)?'Allure conversationnelle, respiration confortable. Ralentis si nécessaire.':'Échauffement progressif, blocs du programme puis retour au calme. Si fatigue inhabituelle, privilégie un footing facile ou le repos.';
+  if(s.sport==='Vélo')return '5 min faciles, pédalage confortable puis 5 min de retour au calme. Augmente la durée progressivement.';
+  if(s.sport==='Natation')return 'Respiration, flottaison et technique avec le maître-nageur. Pas de nage seule en eau libre.';
+  return 'Repos, sommeil et alimentation suffisante. Mobilité douce facultative.';
+}
+const statusText={done:'Réalisée',adapted:'Adaptée / reportée',missed:'Non réalisée'} as const;
+const statusColor={done:'#15803d',adapted:'#b45309',missed:'#b91c1c',pending:'#d8d1d9',rest:'#ece8ed'};
+type Props={records:PlanRecords;onRecord:(key:string,record:PlanRecord)=>void};
+function SessionCard({s,start,records,onRecord}:{s:Session;start:Date}&Props){
+ const k=sessionKey(start,s.id),record=records[k]||{};
+ const [editing,setEditing]=useState(false);
+ const [title,setTitle]=useState(s.title),[sport,setSport]=useState<Sport>(s.sport),[day,setDay]=useState(s.day),[mins,setMins]=useState(String(s.minutes)),[km,setKm]=useState(s.distanceKm===undefined?'':String(s.distanceKm)),[advice,setAdvice]=useState(sessionAdvice(s)),[note,setNote]=useState(record.note||'');
+ const {icon:Icon,color}=sports[s.sport];
+ const future=dateKey(addDays(start,s.day))>dateKey(new Date());
+ function open(){setTitle(s.title);setSport(s.sport);setDay(s.day);setMins(String(s.minutes));setKm(s.distanceKm===undefined?'':String(s.distanceKm));setAdvice(sessionAdvice(s));setNote(record.note||'');setEditing(true);}
+ return <article className="hy-card" style={{borderLeft:'4px solid '+(record.status?statusColor[record.status]:color)}}>
+   <div className="hy-between"><small>{days[s.day]} {fmt.format(addDays(start,s.day))} · {s.sport}</small><small>{record.status?statusText[record.status]:s.sport==='Repos'?'Repos':'À renseigner'}</small></div>
+   <div className="flex items-center gap-2"><Icon color={color} size={23}/><h3>{s.title}</h3></div>
+   {s.sport!=='Repos'&&<p>{s.minutes} min indicatives{s.distanceKm!==undefined?' · '+s.distanceKm.toLocaleString('fr-FR',{maximumFractionDigits:2})+' km':''}</p>}
+   {s.source&&<small>{record.edit?'Séance personnalisée · base '+s.source:s.source}</small>}
+   <p className="hy-guide">{sessionAdvice(s)}</p>
+   {s.sport!=='Repos'&& !future && <div className="hy-actions">{(['done','adapted','missed'] as PlanStatus[]).map(status=><button key={status} className="hy-button" aria-pressed={record.status===status} style={{borderColor:statusColor[status],color:record.status===status?'white':statusColor[status],background:record.status===status?statusColor[status]:'white'}} onClick={()=>onRecord(k,{...record,status:record.status===status?undefined:status})}>{statusText[status]}</button>)}</div>}
+   {record.note&&<small>Note : {record.note}</small>}
+   <button className="hy-button" onClick={()=>editing?setEditing(false):open()}>{editing?'Fermer':'Modifier la séance'}</button>
+   {editing&&<form className="hy-fields" onSubmit={e=>{e.preventDefault();const m=Number(mins),d=km.trim()===''?undefined:Number(km);if(!title.trim()||!Number.isFinite(m)||m<0||(sport!=='Repos'&&m<=0)||(d!==undefined&&(!Number.isFinite(d)||d<0)))return;onRecord(k,{...record,status:sport==='Repos'?undefined:record.status,edit:{title:title.trim(),sport,day,minutes:sport==='Repos'?0:m,distanceKm:sport==='Course'||sport==='Vélo'?d:undefined,advice:advice.trim()},note:note.trim()});setEditing(false);}}>
+     <label>Intitulé<input required value={title} onChange={e=>setTitle(e.target.value)}/></label>
+     <label>Discipline<select value={sport} onChange={e=>setSport(e.target.value as Sport)}>{Object.keys(sports).map(v=><option key={v}>{v}</option>)}</select></label>
+     <label>Jour<select value={day} onChange={e=>setDay(Number(e.target.value))}>{days.map((v,i)=><option key={v} value={i}>{v}</option>)}</select></label>
+     {sport!=='Repos'&&<label>Durée (min)<input required type="number" min="1" value={mins} onChange={e=>setMins(e.target.value)}/></label>}
+     {(sport==='Course'||sport==='Vélo')&&<label>Distance (km)<input type="number" step="any" min="0" value={km} onChange={e=>setKm(e.target.value)}/></label>}
+     <label>Contenu / consignes<textarea rows={4} value={advice} onChange={e=>setAdvice(e.target.value)}/></label>
+     <label>Notes personnelles<textarea rows={2} value={note} onChange={e=>setNote(e.target.value)}/></label>
+     <button className="hy-button hy-primary">Enregistrer la modification</button>
+     {record.edit&&<button type="button" className="hy-button" onClick={()=>{onRecord(k,{...record,edit:undefined});setEditing(false);}}>Rétablir la séance proposée</button>}
+   </form>}
+ </article>;
+}
+export function AnnualRoadmap({records,year,onWeek}:{records:PlanRecords;year:number;onWeek:(d:Date)=>void}){
+ const today=dateKey(new Date()),first=new Date(year,0,1),last=new Date(year,11,31);
+ const counts={done:0,adapted:0,missed:0,pending:0};
+ const lookup=new Map<string,{status:keyof typeof statusColor;detail:string}>();
+ for(let w=monday(first);w<=last;w=addDays(w,7)){
+   for(let day=0;day<7;day++){
+     const d=addDays(w,day),key=dateKey(d);
+     if(d<first||d>last)continue;
+     const list=plannedSessions(w,records).filter(s=>s.day===day&&s.sport!=='Repos');
+     const statuses=list.map(s=>records[sessionKey(w,s.id)]?.status);
+     for(const status of statuses){if(status)counts[status]++;else if(key<=today)counts.pending++;}
+     const status= list.length===0?'rest':statuses.includes('missed')?'missed':statuses.includes('adapted')?'adapted':statuses.every(s=>s==='done')?'done':'pending';
+     lookup.set(key,{status,detail:list.map((s,i)=>s.title+' : '+(statuses[i]?statusText[statuses[i]!]:key>today?'prévue':'à renseigner')).join(' / ')||'Repos'});
+   }
+ }
+ const monthNames=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+ return <section className="hy-card"><h3>Roadmap annuelle · {year}</h3><p>Chaque case correspond à une journée. Sélectionne une date pour ouvrir sa semaine.</p>
+   <div className="hy-stats">{(['done','adapted','missed','pending'] as const).map(s=><div key={s}><small>{s==='pending'?'Passées à renseigner':statusText[s]}</small><b style={{color:s==='pending'?'#705c6b':statusColor[s]}}>{counts[s]}</b></div>)}</div>
+   <div className="hy-legend">{(['done','adapted','missed','pending','rest'] as const).map(s=><span key={s}><i style={{background:statusColor[s]}}/>{s==='pending'?'Prévue / à renseigner':s==='rest'?'Repos':statusText[s]}</span>)}</div>
+   <div className="hy-yeargrid">{monthNames.map((name,m)=>{
+     const offset=(new Date(year,m,1).getDay()+6)%7,daysCount=new Date(year,m+1,0).getDate();
+     return <div key={name}><b>{name}</b><div className="hy-monthgrid">{['L','M','M','J','V','S','D'].map((v,i)=><small key={'h'+i}>{v}</small>)}{Array.from({length:offset},(_,i)=><span key={'e'+i}/>)}{Array.from({length:daysCount},(_,i)=>{const d=new Date(year,m,i+1),key=dateKey(d),v=lookup.get(key)!;return <button key={key} type="button" aria-label={key+' '+v.detail} title={key+' · '+v.detail} style={{background:statusColor[v.status],color:['done','adapted','missed'].includes(v.status)?'white':'#442541',outline:key===today?'2px solid #442541':undefined}} onClick={()=>onWeek(monday(d))}>{i+1}</button>;})}</div></div>;
+   })}</div>
+   <small>En cas de plusieurs séances : rouge si l’une est non réalisée, jaune si l’une est adaptée, vert si toutes sont réalisées. Les jours non renseignés restent neutres : aucune séance manquée n’est inventée.</small>
+ </section>;
+}
+export default function HybridPlanner({records,onRecord}:Props){
+  const [start,setStart]=useState(()=>monday(new Date()));
+  const [year,setYear]=useState(2027);
+  const sessions=plannedSessions(start,records),training=sessions.filter(s=>s.sport!=='Repos');
+  const done=training.filter(s=>records[sessionKey(start,s.id)]?.status==='done').length;
   return <div className="flex flex-col gap-4">
-    <h2 className="text-gradient">Hybrid Athlete</h2>
-    <p>Ton organisation multisport : force, course, vélo, natation et repos.</p>
-    <div className="glass-card flex items-center justify-between" style={{padding:'.75rem',gap:'.5rem'}}>
-      <button type="button" aria-label="Semaine précédente" onClick={()=>setStart(d=>addDays(d,-7))}><ChevronLeft/></button>
-      <div style={{textAlign:'center'}}><CalendarDays size={18}/><strong style={{display:'block'}}>{fmt.format(start)} – {fmt.format(addDays(start,6))} {addDays(start,6).getFullYear()}</strong><button type="button" onClick={()=>setStart(monday(new Date()))}>Cette semaine</button></div>
-      <button type="button" aria-label="Semaine suivante" onClick={()=>setStart(d=>addDays(d,7))}><ChevronRight/></button>
+    <div className="hy-card"><h3>Ma feuille de route</h3><label className="hy-field">Année<select value={year} onChange={e=>setYear(Number(e.target.value))}>{Array.from(new Set([2026,2027,2028,new Date().getFullYear()])).sort().map(y=><option key={y}>{y}</option>)}</select></label></div>
+    <AnnualRoadmap records={records} year={year} onWeek={d=>{setStart(d);document.getElementById('hy-week')?.scrollIntoView({behavior:'smooth',block:'start'});}}/>
+    <div id="hy-week" className="hy-card hy-between" style={{scrollMarginTop:140}}>
+      <button className="hy-button" aria-label="Semaine précédente" onClick={()=>setStart(d=>addDays(d,-7))}><ChevronLeft/></button>
+      <div style={{textAlign:'center'}}><CalendarDays size={18}/><strong style={{display:'block'}}>{fmt.format(start)} – {fmt.format(addDays(start,6))} {addDays(start,6).getFullYear()}</strong><button className="hy-link" onClick={()=>setStart(monday(new Date()))}>Cette semaine</button></div>
+      <button className="hy-button" aria-label="Semaine suivante" onClick={()=>setStart(d=>addDays(d,7))}><ChevronRight/></button>
     </div>
-    <Week key={userId+':'+dateKey(start)} userId={userId} start={start}/>
-    <section className="glass-card" style={{padding:'1rem'}}>
-      <h3>Feuille de route annuelle</h3>
-      <p><strong>Janvier – février :</strong> endurance et force.</p>
-      <p><strong>Mars – mai :</strong> préparation course et apprentissage natation.</p>
-      <p><strong>Juin – août :</strong> préparation triathlon et transitions.</p>
-      <p><strong>Septembre – décembre :</strong> récupération puis consolidation multisport.</p>
-      <small>Modèle de semaine, non individualisé : les courses, l’affûtage et les semaines allégées nécessitent une adaptation.</small>
-    </section>
+    <section className="hy-card"><h3>{done} / {training.length} séances réalisées</h3><progress value={done} max={Math.max(1,training.length)}/><p>{training.reduce((n,s)=>n+s.minutes,0)} min indicatives · {training.filter(s=>s.sport==='Course').reduce((n,s)=>n+(s.distanceKm||0),0).toLocaleString('fr-FR',{maximumFractionDigits:2})} km de course renseignés</p></section>
+    {sessions.map(s=><SessionCard key={sessionKey(start,s.id)} s={s} start={start} records={records} onRecord={onRecord}/>)}
+    <small>Les adaptations sont enregistrées par semaine. Les modèles saisonniers restent indicatifs hors séances Kiprun fournies.</small>
   </div>;
 }
