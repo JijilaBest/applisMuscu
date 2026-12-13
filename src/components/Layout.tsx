@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, Swords, User, Plus, CalendarDays } from 'lucide-react';
+import { Home, Dumbbell, User, Plus, Swords } from 'lucide-react';
 import type { UserProfile } from '../types';
 
 interface LayoutProps {
@@ -66,13 +66,13 @@ const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab, curr
               color: activeTab === 'dashboard' ? 'var(--primary)' : 'var(--text-muted)'
             }}
           >
-            <Home size={22} />
-            <span style={{ fontSize: '0.7rem', fontWeight: 500 }}>Muscu</span>
+            <Dumbbell size={22} />
+            <span style={{ fontSize: '0.7rem', fontWeight: 500 }}>Force</span>
           </button>
 
           <button onClick={() => setActiveTab('hybrid')} style={{display:'flex',flexDirection:'column',alignItems:'center',gap:'0.25rem',color:activeTab === 'hybrid' ? 'var(--primary)' : 'var(--text-muted)'}}>
-            <CalendarDays size={22} />
-            <span style={{fontSize:'0.7rem',fontWeight:500}}>Hybrid</span>
+            <Home size={22} />
+            <span style={{fontSize:'0.7rem',fontWeight:500}}>Accueil</span>
           </button>
           <button
             onClick={() => setActiveTab('duel')}
@@ -86,7 +86,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab, curr
           </button>
 
           <button
-            onClick={() => setActiveTab('workout')}
+            onClick={() => setActiveTab('new-session')} aria-label="Nouvelle séance multisport" title="Nouvelle séance multisport"
             className="btn-icon"
             style={{
               width: '56px', height: '56px',
