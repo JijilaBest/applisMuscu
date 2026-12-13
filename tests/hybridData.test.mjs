@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { emptyData, goalProgress, monthly, parseData, withActivityIndicators, sportSummary, activityRate } from '../src/store/hybridData.ts';
+import { emptyData, goalProgress, monthly, parseData, withActivityIndicators, sportSummary, activityRate, withCompetitionCalendar } from '../src/store/hybridData.ts';
 test('gauge for increasing and decreasing targets',()=>{
  const g={id:'g',title:'Test',category:'Force',unit:'rep',baseline:1,current:3,target:5,direction:'up'};
  assert.equal(goalProgress(g),50);
@@ -49,4 +49,16 @@ test('force and swimming metrics reflect only reported sets and continuous dista
  assert.equal(withActivityIndicators(d).goals.find(g=>g.id==='swim').current,100);
  assert.equal(withActivityIndicators(d).goals.find(g=>g.id==='pull').current,3);
  assert.deepEqual(parseData(JSON.parse(JSON.stringify(d))),d);
+});
+
+test('2027 competition preset updates legacy placeholders once and preserves user edits',()=>{
+ const original={...emptyData(),competitionPreset:undefined,events:[{id:'may-half',title:'Semi-marathon de mai',date:'',month:'2027-05',done:false}]};
+ const result=withCompetitionCalendar(original);
+ assert.equal(result.events.length,5);
+ assert.equal(result.events.find(e=>e.id==='may-half').date,'2027-05-16');
+ assert.equal(result.events.find(e=>e.id==='urban-tours').date,'2027-03-14');
+ assert.equal(result.events.find(e=>e.id==='aug-tri').tentative,true);
+ const edited={...result,events:result.events.filter(e=>e.id!=='urban-tours')};
+ assert.deepEqual(withCompetitionCalendar(edited),edited);
+ assert.deepEqual(parseData(JSON.parse(JSON.stringify(result))),result);
 });
