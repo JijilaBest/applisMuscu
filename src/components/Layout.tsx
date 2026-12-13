@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, Dumbbell, User, Plus, Swords } from 'lucide-react';
+import { Home, User, Plus, Swords } from 'lucide-react';
 import type { UserProfile } from '../types';
 
 interface LayoutProps {
@@ -58,17 +58,6 @@ const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab, curr
         zIndex: 100
       }}>
         <div className="container flex justify-between items-center" style={{ maxWidth: '500px' }}>
-
-          <button
-            onClick={() => setActiveTab('dashboard')}
-            style={{
-              display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.25rem',
-              color: activeTab === 'dashboard' ? 'var(--primary)' : 'var(--text-muted)'
-            }}
-          >
-            <Dumbbell size={22} />
-            <span style={{ fontSize: '0.7rem', fontWeight: 500 }}>Force</span>
-          </button>
 
           <button onClick={() => setActiveTab('hybrid')} style={{display:'flex',flexDirection:'column',alignItems:'center',gap:'0.25rem',color:activeTab === 'hybrid' ? 'var(--primary)' : 'var(--text-muted)'}}>
             <Home size={22} />
