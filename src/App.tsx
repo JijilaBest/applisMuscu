@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import Layout from './components/Layout';
-import HybridPlanner from './components/HybridPlanner';
+import HybridHub from './components/HybridHub';
 import Dashboard from './components/Dashboard';
 import WorkoutLogger from './components/WorkoutLogger';
 import UserProfile from './components/UserProfile';
@@ -14,7 +14,7 @@ import { useAppStore } from './store/useStore';
 const MAINTENANCE_MODE = false;
 
 function App() {
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const [activeTab, setActiveTab] = useState('hybrid');
   const [currentUser, setCurrentUser] = useState<UserProfileType | null>(null);
   const store = useAppStore();
 
@@ -74,7 +74,7 @@ function App() {
         setCurrentUser(null);
       }}
     >
-      {activeTab === 'hybrid' && <HybridPlanner userId={currentUser.id} />}
+      {activeTab === 'hybrid' && <HybridHub key={currentUser.id} userId={currentUser.id} history={appUser?.history} />}
       {activeTab === 'dashboard' && <Dashboard currentUser={currentUser} appUser={appUser} />}
       {activeTab === 'workout' && <WorkoutLogger currentUser={currentUser} appUser={appUser} onSaveWorkout={(s: any) => store.addWorkout(currentUser.id, s)} />}
       {activeTab === 'profile' && (
