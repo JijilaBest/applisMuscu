@@ -24,8 +24,10 @@
 - [ ] Audit des dépendances npm et vérification avant publication.
 
 ## Plus tard
-- [ ] Import Apple Santé.
-- [ ] Connexion Strava.
+- [x] Import manuel Apple Santé (XML, aperçu, détection prudente de doublons, consentement).
+- [ ] Valider l’import Apple Santé dans le navigateur avec un fichier réel.
+- [ ] Synchronisation native Apple Santé via HealthKit.
+- [ ] Connexion Strava (OAuth serveur, secrets, révocation/webhooks et séparation des données du Duel).
 - [ ] Déploiement sur iPhone.
 
 Les données personnelles, les notes, le poids et les mesures cardiaques ne sont pas partagés dans le Duel. Les tests de navigateur ne sont pas encore validés. Les anciens profils par PIN ne sont plus utilisables pour accéder au compte distant.
