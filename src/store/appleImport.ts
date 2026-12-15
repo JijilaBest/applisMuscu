@@ -30,7 +30,7 @@ export function normalizeAppleWorkout(w:Element):Activity|null{
  if(!sport)return null;
  const start=w.getAttribute('startDate')||'',end=w.getAttribute('endDate')||'';
  const date=start.slice(0,10),startMs=Date.parse(start.replace(' ','T').replace(' ','')),endMs=Date.parse(end.replace(' ','T').replace(' ',''));
- if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(startMs)||!Number.isFinite(endMs)||endMs<startMs)return null;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date||!Number.isFinite(startMs)||!Number.isFinite(endMs)||endMs<startMs)return null;
  const raw=number(w.getAttribute('duration')),unit=w.getAttribute('durationUnit');
  const minutes=raw===undefined?undefined:unit==='min'?raw:unit==='s'?raw/60:unit==='hr'||unit==='h'?raw*60:undefined;
  if(minutes===undefined||minutes<=0)return null;
@@ -58,6 +58,7 @@ export function classifyImported(existing:Activity[],incoming:Activity[]){
  for(const a of incoming){
   const similar=known.some(b=>{
    if(b.date!==a.date||b.sport!==a.sport||Math.abs(b.minutes-a.minutes)>2)return false;
+   if(a.id.startsWith('apple-health:')&&b.id.startsWith('apple-health:')&&Math.abs(Number(a.id.split(':')[2])-Number(b.id.split(':')[2]))>120000)return false;
    if(a.distance===undefined||b.distance===undefined)return true;
    return Math.abs(a.distance-b.distance)<=Math.max(a.sport==='Natation'?25:0.15,a.distance*0.03);
   });

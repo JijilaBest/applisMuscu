@@ -152,3 +152,24 @@ test('body weight measurements are optional, date-scoped and validated',()=>{
  assert.throws(()=>parseData({...d,bodyWeights:[{date:'2027-01-05',kg:-1}]}));
  assert.throws(()=>parseData({...d,bodyWeights:[...d.bodyWeights,...d.bodyWeights]}));
 });
+
+import { normalizeAppleWorkout, classifyImported } from '../src/store/appleImport.ts';
+const appleElement=(attributes,children=[],tagName='Workout')=>({tagName,children,getAttribute:k=>attributes[k]??null});
+const workout=(attrs={},children=[])=>appleElement({workoutActivityType:'HKWorkoutActivityTypeRunning',startDate:'2026-12-10 08:00:00 +0100',endDate:'2026-12-10 08:30:00 +0100',duration:'30',durationUnit:'min',totalDistance:'5',totalDistanceUnit:'km',...attrs},children);
+test('Apple workout normalizes units and date, rejects unsupported type',()=>{
+ const a=normalizeAppleWorkout(workout());
+ assert.equal(a.date,'2026-12-10');assert.equal(a.sport,'Course');assert.equal(a.minutes,30);assert.equal(a.distance,5);
+ assert.equal(normalizeAppleWorkout(workout({workoutActivityType:'HKWorkoutActivityTypeYoga'})),null);
+ assert.equal(normalizeAppleWorkout(workout({duration:'-1'})),null);
+ const swim=normalizeAppleWorkout(workout({workoutActivityType:'HKWorkoutActivityTypeSwimming',totalDistance:null,totalDistanceUnit:null,duration:'1800',durationUnit:'s'},[appleElement({type:'HKQuantityTypeIdentifierDistanceSwimming',sum:'750',unit:'m'},[],'WorkoutStatistics')]));
+ assert.equal(swim.distance,750);assert.equal(swim.minutes,30);assert.equal(swim.sport,'Natation');
+ assert.deepEqual(parseData({...emptyData(),activities:[a,swim]}).activities,[a,swim]);
+});
+test('Apple import skips repeat and likely manual duplicate but allows separate timed sessions',()=>{
+ const a=normalizeAppleWorkout(workout());
+ const later=normalizeAppleWorkout(workout({startDate:'2026-12-10 18:00:00 +0100',endDate:'2026-12-10 18:30:00 +0100'}));
+ assert.equal(classifyImported([a],[a]).accepted.length,0);
+ assert.equal(classifyImported([{...a,id:'manual',minutes:29,distance:5.03}],[a]).skipped.length,1);
+ assert.equal(classifyImported([a],[later]).accepted.length,1);
+ assert.equal(classifyImported([],[a,a,later]).accepted.length,2);
+});
