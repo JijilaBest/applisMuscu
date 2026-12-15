@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { SPORTS, localDate, sportSummary, reportRange, shiftReportPeriod, reportComparisonRange, reportActivities, formatRunTime, runningRecords } from '../store/hybridData';
+import { SPORTS, localDate, sportSummary, reportRange, shiftReportPeriod, reportComparisonRange, reportActivities, formatRunTime, runningRecords, calorieSummary } from '../store/hybridData';
 import type { Activity, Event, Goal, Measurement, PlanRecords, ReportPeriod } from '../store/hybridData';
 import StrengthReport from './StrengthReport';
 import BodyWeightCard from './BodyWeightCard';
@@ -18,6 +18,7 @@ export default function PeriodReport({period,activities,events,goals,measurement
  const today=new Date(),date=localDate(today),range=reportRange(period,anchor),comparison=reportComparisonRange(period,anchor,today);
  const rows=reportActivities(activities,range.from,comparison.current.to);
  const stats=sportSummary(rows,range.from,range.to);
+ const calories=calorieSummary(rows);
  const previous=sportSummary(activities,comparison.previous.from,comparison.previous.to);
  const currentPeriod=range.from<=date&&date<=range.to;
  const future=range.from>date;
@@ -52,7 +53,7 @@ export default function PeriodReport({period,activities,events,goals,measurement
   <section className="hy-card"><div className="hy-between"><button className="hy-button" aria-label="Période précédente" onClick={()=>setAnchor(d=>shiftReportPeriod(period,d,-1))}><ChevronLeft size={20}/></button><div style={{textAlign:'center'}}><h3>{period==='week'?shortDate(range.start)+' – '+shortDate(range.end)+' '+range.end.getFullYear():range.start.toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</h3><button className="hy-link" onClick={()=>setAnchor(new Date())}>Période actuelle</button></div><button className="hy-button" aria-label="Période suivante" onClick={()=>setAnchor(d=>shiftReportPeriod(period,d,1))}><ChevronRight size={20}/></button></div>
   <label className="hy-field">Choisir une date<input type="date" value={localDate(anchor)} onChange={e=>{if(e.target.value){const [y,m,d]=e.target.value.split('-').map(Number);setAnchor(new Date(y,m-1,d));}}}/></label>
   <small>{future?'Période à venir':currentPeriod?'Période en cours · résultats jusqu’à aujourd’hui':'Période passée · bilan complet'}</small>
-  <div className="hy-stats">{summaryItems.map(m=><div key={m.label}><small>{m.label}</small><b>{m.label==='Temps de sport'?duration(m.v):number(m.v)+(m.unit?' '+m.unit:'')}</b></div>)}</div></section>
+  <div className="hy-stats">{summaryItems.map(m=><div key={m.label}><small>{m.label}</small><b>{m.label==='Temps de sport'?duration(m.v):number(m.v)+(m.unit?' '+m.unit:'')}</b></div>)}<div><small>Calories actives renseignées</small><b>{calories.recorded?Math.round(calories.total).toLocaleString('fr-FR')+' kcal':'—'}</b><small>{calories.recorded}/{calories.sessions} séances</small></div></div></section>
   <section className="hy-card"><h3>Suivi du planning</h3><div className="hy-stats">{[{label:'Séances prévues',value:planned.length},{label:'Réalisées',value:done},{label:'Adaptées',value:adapted},{label:'Non réalisées',value:missed},{label:'À renseigner',value:pending},{label:'À venir',value:upcoming}].map(m=><div key={m.label}><small>{m.label}</small><b>{m.value}</b></div>)}</div>{rate!==null&&<><b>{rate} % du planning réalisé ou adapté</b><progress value={rate} max={100}/></>}
   {groups.map(g=>{const sessions=planned.filter(s=>s.date>=g.from&&s.date<=g.to);return <div className="hy-between" key={g.from}><button className="hy-link" onClick={()=>onWeek(monday(g.start))}>{g.label}</button><div className="hy-period-dots">{sessions.map(s=><span key={s.key} title={s.title+' · '+(s.status==='done'?'Réalisée':s.status==='adapted'?'Adaptée':s.status==='missed'?'Non réalisée':s.date>date?'À venir':'À renseigner')} style={{background:s.status==='done'?'#15803d':s.status==='adapted'?'#a16207':s.status==='missed'?'#b91c1c':'#d8d1d9'}}/>)}{!sessions.length&&<small>Repos</small>}</div></div>;})}</section>
   <section className="hy-card"><h3>Volume {period==='week'?'quotidien':'par semaine'}</h3><div className="hy-legend">{SPORTS.map(s=><span key={s}><i style={{background:colors[s]}}/>{s}</span>)}</div>{chart.map(g=><div className="hy-period-chart" key={g.from}><small>{g.label}</small><div className="hy-bar">{g.sports.map(s=><i key={s.sport} title={s.sport+' : '+number(s.minutes)+' min'} style={{width:s.minutes/max*100+'%',background:colors[s.sport]}}/>)}</div><small>{duration(g.sports.reduce((n,s)=>n+s.minutes,0))}</small></div>)}</section>

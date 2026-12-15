@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import AppleSyncKey from './AppleSyncKey';
 import { classifyImported, readAppleWorkouts } from '../store/appleImport';
-import { localDate, withActivityIndicators } from '../store/hybridData';
+import { localDate, withActivityIndicators, activityOrigin } from '../store/hybridData';
 import type { Activity, HybridData } from '../store/hybridData';
 
 export default function ActivityConnections({data,save,userId}:{data:HybridData;save:(data:HybridData)=>boolean;userId:string}){
@@ -16,6 +16,9 @@ export default function ActivityConnections({data,save,userId}:{data:HybridData;
   }catch(e){setNotice(e instanceof Error?e.message:'Lecture impossible.');}
   finally{setBusy(false);}
  }
+ const appleRows=data.activities.filter(a=>activityOrigin(a).startsWith('Apple Santé'));
+ const newest=appleRows.slice().sort((a,b)=>b.date.localeCompare(a.date))[0];
+ const lastReceipt=appleRows.flatMap(a=>a.receivedAt?[a.receivedAt]:[]).sort().at(-1);
  const filtered=parsed?.activities.filter(a=>(!from||a.date>=from)&&a.date<=to)||[];
  const {accepted,skipped}=classifyImported(data.activities,filtered);
  function confirmImport(){
@@ -27,8 +30,10 @@ export default function ActivityConnections({data,save,userId}:{data:HybridData;
  }
  return <section className="hy-card hy-fields">
   <h3>Connexions sportives</h3>
-  <AppleSyncKey userId={userId}/><hr/>
-  <div><h4>Apple Santé</h4><p>Importer les entraînements depuis un export XML. Le fichier complet est lu uniquement sur cet appareil. Seuls la discipline, la date, la durée et la distance des séances importées sont enregistrés avec le journal.</p>
+  <AppleSyncKey userId={userId}/>
+  <div className="hy-running-preview"><strong>Historique Apple Santé</strong><small>{appleRows.length} séance(s) importée(s) · dernière séance : {newest?.date||'—'}</small><small>Dernière réception horodatée : {lastReceipt?new Date(lastReceipt).toLocaleString('fr-FR'):'non renseignée'}</small></div>
+  <details><summary>Rattraper les séances manquées</summary><p>Sur l’iPhone, dupliquer le raccourci de synchronisation et le nommer Hybrid Athlete Rattrapage. Retirer le déclencheur d’exercice et l’attente dans cette copie. Limiter la recherche aux 7 derniers jours, jusqu’à 30 séances. Ajouter Répéter avec chaque élément après la recherche ; déplacer le dictionnaire et l’envoi HTTPS dans la boucle et remplacer chaque propriété Workouts du dictionnaire par la même propriété de l’Élément répété. Conserver les formats ISO 8601 des dates. Lancer la copie à la demande ou lui ajouter un déclencheur quotidien. Une séance déjà présente ou très similaire est ignorée. Une séance supprimée volontairement peut être réimportée. Vérifier le résultat dans le journal ; en cas d’échec, relancer après déverrouillage.</p><small>Pour les historiques plus anciens, l’import XML reste disponible ci-dessous. Ne jamais partager le raccourci contenant la clé.</small></details><hr/>
+  <div><h4>Apple Santé</h4><p>Importer les entraînements depuis un export XML. Le fichier complet est lu uniquement sur cet appareil. Seuls la discipline, la date, la durée, la distance et les calories actives disponibles des séances importées sont enregistrés avec le journal.</p>
    <small>Santé → Profil → Exporter toutes les données de Santé. Décompresser le ZIP puis sélectionner export.xml.</small></div>
   <label>Fichier export.xml<input type="file" accept=".xml,text/xml,application/xml" disabled={busy} onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)void read(f);}}/></label>
   {busy&&<p role="status">Lecture du fichier…</p>}

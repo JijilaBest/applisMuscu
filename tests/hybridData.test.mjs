@@ -173,3 +173,23 @@ test('Apple import skips repeat and likely manual duplicate but allows separate 
  assert.equal(classifyImported([a],[later]).accepted.length,1);
  assert.equal(classifyImported([],[a,a,later]).accepted.length,2);
 });
+
+import { activityOrigin, calorieSummary } from '../src/store/hybridData.ts';
+import { prepareWorkouts, selectWorkouts } from '../supabase/functions/hybrid-apple-sync/workouts.ts';
+test('activity origin and partial calorie totals are backward compatible',()=>{
+ const rows=[{id:'manual',date:'2026-12-15',sport:'Course',minutes:30,note:''},{id:'apple-health:Course:1:2',date:'2026-12-15',sport:'Course',minutes:40,activeCalories:275,note:''},{id:'apple-health:Course:3:4:uuid',date:'2026-12-16',sport:'Course',minutes:40,activeCalories:0,note:''}];
+ assert.deepEqual(rows.map(activityOrigin),['Saisie manuelle','Apple Santé · XML','Apple Santé · Raccourcis']);
+ assert.deepEqual(calorieSummary(rows),{total:275,recorded:2,sessions:3});
+ assert.deepEqual(parseData({...emptyData(),activities:rows}).activities,rows);
+ assert.throws(()=>parseData({...emptyData(),activities:[{...rows[0],activeCalories:-1}]}));
+});
+test('Apple catch-up validates French units, accepts valid entries and skips exact repeats',()=>{
+ const a={id:'d5f02446-8446-461d-9099-473840baa40a',sport:'Running',start_date:'2026-12-15T10:58:55+01:00',end_date:'2026-12-15T11:39:01+01:00',duration:'2 406,295 s',distance:'5 165,261 m',heart_rate:'133,587',calories:'274,727'};
+ const b={...a,id:'d5f02446-8446-461d-9099-473840baa40b',start_date:'2026-12-15T18:00:00+01:00',end_date:'2026-12-15T18:41:00+01:00'};
+ const p=prepareWorkouts([a,a,b,{...a,id:'bad'},{...a,sport:'Yoga'}]);
+ assert.equal(p.valid.length,3);assert.deepEqual(p.invalid,[3]);assert.equal(p.unsupported,1);
+ assert.ok(Math.abs(p.valid[0].distance-5.165261)<1e-8);assert.equal(p.valid[0].activeCalories,274.727);
+ const selected=selectWorkouts([],p.valid);assert.equal(selected.accepted.length,2);assert.equal(selected.skipped,1);
+ assert.equal(selectWorkouts(selected.accepted,p.valid).accepted.length,0);
+ assert.equal(prepareWorkouts(a).batch,false);assert.throws(()=>prepareWorkouts(Array(31).fill(a)));
+});

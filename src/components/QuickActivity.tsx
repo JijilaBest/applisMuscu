@@ -11,6 +11,7 @@ export default function QuickActivity({link,existing,onSave,onCancel,inline=fals
  const [sport,setSport]=useState<Sport>(existing?.sport||link?.sport||'Course'),[date,setDate]=useState(existing?.date||link?.date||localDate());
  const [mins,setMins]=useState(existing?String(Math.floor(Math.round(existing.minutes*60)/60)):''),[secs,setSecs]=useState(existing?String(Math.round(existing.minutes*60)%60):'0');
  const [distance,setDistance]=useState(existing?.distance===undefined?'':String(existing.distance)),[effort,setEffort]=useState(existing?.effort===undefined?'':String(existing.effort)),[hr,setHr]=useState(existing?.heartRate===undefined?'':String(existing.heartRate));
+ const [calories,setCalories]=useState(existing?.activeCalories===undefined?'':String(existing.activeCalories));
  const [pull,setPull]=useState(existing?.pullups===undefined?'':String(existing.pullups)),[swim,setSwim]=useState(existing?.continuousSwim===undefined?'':String(existing.continuousSwim)),[note,setNote]=useState(existing?.note||'');
  const [eventId,setEventId]=useState(existing?.eventId||'');
  const [adapted,setAdapted]=useState(existing?.adapted??link?.adapted??false);
@@ -19,16 +20,16 @@ export default function QuickActivity({link,existing,onSave,onCancel,inline=fals
  useEffect(()=>{if(started===null)return;const t=window.setInterval(()=>setNow(Date.now()),250);return()=>window.clearInterval(t);},[started]);
  const live=elapsed+(started===null?0:Math.max(0,Math.floor((now-started)/1000)));
  const total=(n(mins)||0)+(n(secs)||0)/60;
- const d=n(distance),r=n(effort),h=n(hr),p=n(pull),sw=n(swim);
+ const d=n(distance),r=n(effort),h=n(hr),p=n(pull),sw=n(swim),cal=n(calories);
  const raceOptions=events.filter(e=>e.date===date&&!e.tentative&&/semi|adidas|urban trail/i.test(e.title));
  const race=sport==='Course'?raceOptions.find(e=>e.id===eventId):undefined;
  const keepOldSplit=sport==='Course'&&!race&&existing?.benchmark!==undefined&&existing.distance===d&&Math.abs(existing.minutes-total)<0.000001;
  function submit(e:FormEvent){e.preventDefault();setError('');
   if(sport!=='Course'&&started!==null){setError('Arrêter le chronomètre avant l’enregistrement.');return;}
-  if(!date||date>localDate()||!Number.isFinite(total)||total<=0||![d,r,h,p,sw].every(valid)||r!==undefined&&(r<1||r>10)||h!==undefined&&h<=0||p!==undefined&&!Number.isInteger(p)||sw!==undefined&&(d===undefined||sw>d)){setError('Durée ou mesures non valides. Vérifier les valeurs saisies.');return;}
+  if(!date||date>localDate()||!Number.isFinite(total)||total<=0||![d,r,h,p,sw,cal].every(valid)||cal!==undefined&&cal>20000||r!==undefined&&(r<1||r>10)||h!==undefined&&h<=0||p!==undefined&&!Number.isInteger(p)||sw!==undefined&&(d===undefined||sw>d)){setError('Durée ou mesures non valides. Vérifier les valeurs saisies.');return;}
   const strength=collectStrength(groups);if(sport==='Force'&&strength.error){setError(strength.error);return;}
   const freePulls=strength.sets.filter(s=>s.mode==='bodyweight'&&/^tractions? (libres?|strictes?)$/i.test(s.exercise));const bestPull=freePulls.length?Math.max(p??0,...freePulls.map(s=>s.reps)):p;
-  if(onSave({id:existing?.id||crypto.randomUUID(),date,sport,minutes:total,distance:sport==='Force'?undefined:d,effort:r,heartRate:h,pullups:sport==='Force'?bestPull:undefined,continuousSwim:sport==='Natation'?sw:undefined,benchmark:keepOldSplit?existing?.benchmark:undefined,benchmarkMinutes:keepOldSplit?existing?.benchmarkMinutes:undefined,eventId:race?.id,note:note.trim(),planKey:existing?.planKey||link?.key,adapted,completedMilestones:existing?.completedMilestones,strengthSets:sport==='Force'?strength.sets:undefined})){if(!inline)onCancel();else setError('');}
+  if(onSave({id:existing?.id||crypto.randomUUID(),date,sport,minutes:total,distance:sport==='Force'?undefined:d,effort:r,heartRate:h,activeCalories:cal,receivedAt:existing?.receivedAt,pullups:sport==='Force'?bestPull:undefined,continuousSwim:sport==='Natation'?sw:undefined,benchmark:keepOldSplit?existing?.benchmark:undefined,benchmarkMinutes:keepOldSplit?existing?.benchmarkMinutes:undefined,eventId:race?.id,note:note.trim(),planKey:existing?.planKey||link?.key,adapted,completedMilestones:existing?.completedMilestones,strengthSets:sport==='Force'?strength.sets:undefined})){if(!inline)onCancel();else setError('');}
  }
  return <form className="hy-card hy-fields" onSubmit={submit}>
   <h3>{existing?'Mes résultats enregistrés':link?'Mes résultats':'Nouvelle activité'}</h3>
@@ -43,7 +44,7 @@ export default function QuickActivity({link,existing,onSave,onCancel,inline=fals
   {sport==='Force'&&<><StrengthEntry groups={groups} setGroups={setGroups} history={history} date={date}/><label>Meilleure série de tractions libres (si non renseignée dans les exercices)<input type="number" min="0" step="1" value={pull} onChange={e=>setPull(e.target.value)}/></label></>}
   {sport==='Natation'&&<label>Plus longue distance sans pause (m, facultatif)<input type="number" min="0" step="any" value={swim} onChange={e=>setSwim(e.target.value)}/></label>}
   {sport==='Course'&&raceOptions.length>0&&<label>Résultat d’une compétition (temps officiel total)<select value={eventId} onChange={e=>setEventId(e.target.value)}><option value="">Entraînement / autre activité</option>{raceOptions.map(e=><option key={e.id} value={e.id}>{e.title}</option>)}</select></label>}
-  <details><summary>Autres données facultatives</summary><div className="hy-fields"><label>Effort ressenti (1–10)<input type="number" min="1" max="10" value={effort} onChange={e=>setEffort(e.target.value)}/></label><label>Fréquence cardiaque moyenne (bpm)<input type="number" min="1" max="250" value={hr} onChange={e=>setHr(e.target.value)}/></label><label>Notes<textarea rows={2} value={note} onChange={e=>setNote(e.target.value)}/></label></div></details>
+  <details><summary>Autres données facultatives</summary><div className="hy-fields"><label>Effort ressenti (1–10)<input type="number" min="1" max="10" value={effort} onChange={e=>setEffort(e.target.value)}/></label><label>Fréquence cardiaque moyenne (bpm)<input type="number" min="1" max="300" step="any" value={hr} onChange={e=>setHr(e.target.value)}/></label><label>Calories actives (kcal, facultatif)<input type="number" min="0" max="20000" step="any" value={calories} onChange={e=>setCalories(e.target.value)}/></label><label>Notes<textarea rows={2} value={note} onChange={e=>setNote(e.target.value)}/></label></div></details>
   {(link||existing?.planKey)&&<label className="hy-check"><input type="checkbox" checked={adapted} onChange={e=>setAdapted(e.target.checked)}/> Séance adaptée par rapport au plan</label>}
   {error&&<p role="alert">{error}</p>}
   <button className="hy-button hy-primary" type="submit">{existing?'Mettre à jour mes résultats':'Valider ma séance'}</button>{!inline&&<button type="button" className="hy-button" onClick={onCancel}>Annuler</button>}

@@ -40,7 +40,10 @@ export function normalizeAppleWorkout(w:Element):Activity|null{
   if(stat)km=kilometers(number(stat.getAttribute('sum')),stat.getAttribute('unit'));
  }
  const distance=sport==='Force'||km===undefined||km<=0?undefined:sport==='Natation'?km*1000:km;
- return {id:'apple-health:'+sport+':'+startMs+':'+endMs,date,sport,minutes,...(distance===undefined?{}:{distance}),note:'Import Apple Santé'};
+ const stats=Array.from(w.children).filter(s=>s.tagName==='WorkoutStatistics');
+ const energy=stats.find(s=>s.getAttribute('type')==='HKQuantityTypeIdentifierActiveEnergyBurned'&&s.getAttribute('unit')==='kcal');
+ const activeCalories=energy?number(energy.getAttribute('sum')):undefined;
+ return {id:'apple-health:'+sport+':'+startMs+':'+endMs,date,sport,minutes,...(distance===undefined?{}:{distance}),...(activeCalories!==undefined&&activeCalories<=20000?{activeCalories}:{}),note:'Import Apple Santé'};
 }
 export function readAppleWorkouts(xml:string){
  const doc=new DOMParser().parseFromString(xml,'application/xml');
