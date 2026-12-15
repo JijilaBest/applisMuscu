@@ -26,6 +26,9 @@
 ## Plus tard
 - [x] Import manuel Apple Santé (XML, aperçu, détection prudente de doublons, consentement).
 - [ ] Valider l’import Apple Santé dans le navigateur avec un fichier réel.
+- [x] Réception Apple Santé via Raccourcis : API HTTPS, clé personnelle révocable, normalisation et protection contre doublons.
+- [ ] Valider un véritable envoi depuis l’iPhone, rejouer la requête et vérifier la révocation.
+- [ ] Automatisation en fin d’entraînement et rattrapage des séances manquées.
 - [ ] Synchronisation native Apple Santé via HealthKit.
 - [ ] Connexion Strava (OAuth serveur, secrets, révocation/webhooks et séparation des données du Duel).
 - [ ] Déploiement sur iPhone.

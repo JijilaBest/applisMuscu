@@ -1,9 +1,10 @@
 import { useState } from 'react';
+import AppleSyncKey from './AppleSyncKey';
 import { classifyImported, readAppleWorkouts } from '../store/appleImport';
 import { localDate, withActivityIndicators } from '../store/hybridData';
 import type { Activity, HybridData } from '../store/hybridData';
 
-export default function ActivityConnections({data,save}:{data:HybridData;save:(data:HybridData)=>boolean}){
+export default function ActivityConnections({data,save,userId}:{data:HybridData;save:(data:HybridData)=>boolean;userId:string}){
  const [parsed,setParsed]=useState<{activities:Activity[];ignored:number}|null>(null);
  const [notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[consent,setConsent]=useState(false);
  const [from,setFrom]=useState(''),[to,setTo]=useState(localDate());
@@ -26,6 +27,7 @@ export default function ActivityConnections({data,save}:{data:HybridData;save:(d
  }
  return <section className="hy-card hy-fields">
   <h3>Connexions sportives</h3>
+  <AppleSyncKey userId={userId}/><hr/>
   <div><h4>Apple Santé</h4><p>Importer les entraînements depuis un export XML. Le fichier complet est lu uniquement sur cet appareil. Seuls la discipline, la date, la durée et la distance des séances importées sont enregistrés avec le journal.</p>
    <small>Santé → Profil → Exporter toutes les données de Santé. Décompresser le ZIP puis sélectionner export.xml.</small></div>
   <label>Fichier export.xml<input type="file" accept=".xml,text/xml,application/xml" disabled={busy} onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)void read(f);}}/></label>
