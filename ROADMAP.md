@@ -1,42 +1,94 @@
-# Hybrid Athlete — Roadmap
+# Hybrid Athlete — Feuille de route 2027
 
-## Implémenté
-- [x] Accueil quotidien, planning, statuts et séances repliables.
-- [x] Programme Hybrid 2027 facultatif, objectifs, jalons et compétitions modifiables.
-- [x] Journal multisport, records mesurés et estimations distinctes.
-- [x] Exercices de force, séries, charges et carte musculaire.
-- [x] Bilans hebdomadaire, mensuel et annuel, suivi facultatif du poids.
-- [x] Création de compte par e-mail, prénom ou pseudonyme et mot de passe.
-- [x] Connexion, déconnexion et récupération du mot de passe.
-- [x] Authentification Supabase, stockage par compte et protection RLS.
-- [x] Synchronisation des modifications et gestion des conflits de révision.
-- [x] Réseau ami facultatif : abonnements, abonnés, réciprocité et désabonnement.
-- [x] Duel personnel et entre amis réciproques, limité aux agrégats sportifs.
-- [x] Tests SQL d'isolation, de réciprocité, de révocation et de mise à jour des agrégats.
+Dernière mise à jour : 15 décembre 2026.
+Branche de développement : `hybrid-athlete-2027`.
 
-## À valider dans le navigateur (prochaine session)
-- [ ] Tester la création d'un nouveau compte et la confirmation de l'adresse e-mail.
-- [ ] Tester la connexion, la déconnexion et la récupération du mot de passe.
-- [ ] Migration volontaire du journal d'origine, conservation d'une sauvegarde.
-- [ ] Enregistrement, rechargement et synchronisation entre deux appareils.
-- [ ] Test avec deux comptes : abonnement simple, abonnement retour, duel, désabonnement.
-- [ ] Vérification visuelle et fonctionnelle sur ordinateur et mobile.
-- [ ] Audit des dépendances npm et vérification avant publication.
+**Légende :** ✅ développé ; 🟠 développé/configuré mais à valider en situation réelle ; ⬜ à développer.
 
-## Plus tard
-- [x] Import manuel Apple Santé (XML, aperçu, détection prudente de doublons, consentement).
-- [ ] Valider l’import Apple Santé dans le navigateur avec un fichier réel.
-- [x] Réception Apple Santé via Raccourcis : API HTTPS, clé personnelle révocable, normalisation et protection contre doublons.
-- [ ] Valider un véritable envoi depuis l’iPhone, rejouer la requête et vérifier la révocation.
-- [x] Déclencheur de fin d’entraînement configuré sur l’iPhone ; premier POST unitaire réussi.
-- [x] Calories actives (champ facultatif, journal et bilans), origine des séances, rattrapage par lots et guide iPhone.
-- [ ] Valider le raccourci de rattrapage, les doublons en conditions réelles et les exécutions écran verrouillé.
-- [ ] Synchronisation native Apple Santé via HealthKit.
-- [ ] Connexion Strava (OAuth serveur, secrets, révocation/webhooks et séparation des données du Duel).
-- [ ] Déploiement sur iPhone.
+## 1. Socle fonctionnel — réalisé
 
-Les données personnelles, les notes, le poids et les mesures cardiaques ne sont pas partagés dans le Duel. Les tests de navigateur ne sont pas encore validés. Les anciens profils par PIN ne sont plus utilisables pour accéder au compte distant.
+- [x] Accueil Aujourd’hui, planning quotidien, hebdomadaire et annuel.
+- [x] Statuts Réalisée / Adaptée / Non réalisée et cartes repliables.
+- [x] Programme Hybrid 2027 facultatif ; compétitions, objectifs et jalons modifiables.
+- [x] Journal multisport : course, force, vélo, natation ; saisie et modification des résultats.
+- [x] Records mesurés et équivalents estimés clairement distingués.
+- [x] Musculation : exercices, séries, répétitions, charges, assistance, volume et carte musculaire.
+- [x] Bilans semaine/mois/année, suivi du poids et progression des objectifs.
+- [x] Réseau ami facultatif : abonnements, abonnés, réciprocité et désabonnement ; duel personnel et entre amis réciproques.
 
-- [x] Accueil direct des nouveaux comptes ; sauvegardes et récupération dans le profil.
-- [x] Double saisie du mot de passe à l’inscription et à la réinitialisation.
-- [x] Bilan de forme quotidien facultatif avec historique privé.
+## 2. Comptes, interface et données — réalisé
+
+- [x] Inscription par e-mail, prénom/pseudonyme et mot de passe ; connexion, déconnexion, récupération du mot de passe.
+- [x] Confirmation du mot de passe à l’inscription et à la réinitialisation ; blocage en cas de différence.
+- [x] Authentification et journal par compte Supabase ; RLS et gestion des conflits de révision.
+- [x] Tests SQL d’isolation, de réciprocité, de révocation et d’agrégats sportifs.
+- [x] Accueil direct des nouveaux comptes ; suppression des grands panneaux techniques du parcours normal.
+- [x] Sauvegarde JSON, restauration et récupération volontaire des anciens profils regroupées dans le profil.
+- [x] Indication discrète de synchronisation ; actualisation des données.
+- [x] État de forme quotidien : huit états, durée et qualité du sommeil, énergie, courbatures, stress, motivation, FC au repos, note et historique privé. Mesures facultatives et saisies manuellement.
+
+## 3. Apple Santé — réalisé et restant à valider
+
+- [x] Import XML avec aperçu, consentement et détection prudente de doublons.
+- [x] API HTTPS Supabase, clé personnelle révocable, normalisation des unités et dates.
+- [x] Premier import réel depuis l’iPhone réussi (15 décembre, réponse imported).
+- [x] Raccourci Hybrid Athlete Sync configuré : fin de tout exercice, attente 30 s, dernier entraînement, dictionnaire et POST HTTPS.
+- [x] Identification des origines dans le journal et filtre par origine.
+- [x] Calories actives et fréquence cardiaque moyenne ; calories dans les bilans avec couverture des mesures disponibles.
+- [x] API de rattrapage par lots (maximum 30), guide iPhone et historique des imports ; dernière réception lorsqu’elle est renseignée.
+- [ ] 🟠 Vérifier la première synchronisation automatique avec l’iPhone verrouillé.
+- [ ] 🟠 Rejouer le même envoi, vérifier l’absence de doublon et tester la révocation de clé.
+- [ ] 🟠 Configurer le raccourci de rattrapage quotidien sur les 7 derniers jours, puis tester les séances manquées.
+- [ ] 🟠 Tester l’import XML avec un fichier réel et le POST par lots.
+- [ ] 🟠 Vérifier qu’un bilan de forme est conservé après une nouvelle synchronisation Apple Santé ; aligner si nécessaire le modèle de validation de la fonction déployée avec le dépôt.
+- [ ] ⬜ Améliorer le traitement des séances similaires et empêcher le réimport involontaire des séances supprimées.
+
+## 4. Prochaine session — priorité 1 : validation et quotidien
+
+- [ ] Tester sur navigateur la création d’un compte, la confirmation e-mail, la double saisie, la connexion et la réinitialisation.
+- [ ] Vérifier l’initialisation automatique d’un nouveau journal sans écraser un compte existant.
+- [ ] Vérifier le nouvel état de forme : saisie, modification, historique, rechargement et synchronisation.
+- [ ] Vérifier la conservation des données après migration/restauration volontaire et les conflits de révision.
+- [ ] Vérifier l’interface et la navigation sur ordinateur et iPhone.
+- [ ] Terminer les tests Apple Santé de la section 3.
+- [ ] Associer une activité importée à une séance prévue (date, discipline, confirmation utilisateur si ambiguïté) ; éviter la double saisie et conserver la possibilité de dissocier.
+- [ ] Tester avec deux comptes : abonnement simple, réciprocité, duel, désabonnement.
+
+## 5. Priorité 2 : application iPhone et récupération
+
+- [ ] PWA installable : manifeste, icônes, écran d’accueil, ergonomie mobile et gestion sûre des mises à jour.
+- [ ] Accès HTTPS utilisable depuis l’iPhone hors du réseau local ; tester l’installation et la connexion.
+- [ ] Import facultatif des mesures Apple Santé disponibles : sommeil, FC au repos, VFC, éventuellement VO2max et poids ; tester les permissions et la disponibilité réelle des actions iOS.
+- [ ] Graphiques de forme et récupération ; tendances allure/FC à effort comparable, volume, régularité et progression.
+- [ ] Suggestions d’adaptation du planning selon sensations et charge ; jamais de diagnostic ni de modification imposée.
+
+## 6. Priorité 3 : interopérabilité sportive
+
+- [ ] Import gratuit de fichiers exportés Strava ; étudier les conditions actuelles de l’API avant toute connexion automatique.
+- [ ] Imports FIT, GPX et TCX, compatibilité Garmin et autres appareils.
+- [ ] Si accès API Strava possible : OAuth côté serveur, secrets, révocation, webhooks, respect des restrictions de partage.
+- [ ] Étudier une application iOS native HealthKit si les limites de Raccourcis deviennent bloquantes.
+
+## 7. Priorité 4 : serveur personnel et autres projets
+
+- [ ] Choisir et acquérir le mini-PC / serveur personnel ; installer Linux.
+- [ ] Déployer Hybrid Athlete avec Docker et HTTPS, accès distant sécurisé et mises à jour GitHub.
+- [ ] Conserver Supabase pour l’authentification et la base dans un premier temps ; évaluer séparément une éventuelle migration.
+- [ ] Sauvegardes automatiques, test de restauration, journalisation, supervision et audit des dépendances npm.
+- [ ] Publier la PWA sur l’adresse définitive et vérifier les redirections d’authentification.
+- [ ] Intégration Alexa : séance du jour, bilan sportif, progression des objectifs ; authentification et autorisations personnelles.
+- [ ] Préparer l’hébergement des autres applications personnelles sur le même serveur, avec isolation des services.
+
+## Point d’arrêt du 15 décembre 2026
+
+Dernière version applicative : `e4991ed630deb0bcd3ad016d8de7c223d1e46555`. Compilation et tests GitHub réussis pour ce commit. API Apple Santé v2 déployée et active (rattrapage par lots). Le premier import réel unitaire a été réussi avant cette mise à jour ; les nouveaux parcours n’ont pas tous été testés sur les appareils.
+
+Ne pas confondre une fonctionnalité développée avec une fonctionnalité validée en usage réel. L’automatisation iPhone peut échouer si Santé est indisponible, si le téléphone est verrouillé ou hors ligne, et le raccourci actuel ne lit que le dernier entraînement. Le rattrapage reste à configurer ; il peut réimporter une activité supprimée ou ignorer deux séances similaires. Ne pas partager les clés personnelles. Les données de forme, notes, poids et mesures cardiaques restent privées ; le duel est limité aux agrégats sportifs autorisés.
+
+Reprise : mettre à jour le dépôt local, vérifier la version et les données, configurer le rattrapage iPhone, puis relier les imports au planning.
+
+```bash
+cd ~/Documents/applisMuscu
+git pull origin hybrid-athlete-2027
+npm run dev
+```
