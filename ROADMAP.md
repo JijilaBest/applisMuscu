@@ -36,3 +36,7 @@
 - [ ] Déploiement sur iPhone.
 
 Les données personnelles, les notes, le poids et les mesures cardiaques ne sont pas partagés dans le Duel. Les tests de navigateur ne sont pas encore validés. Les anciens profils par PIN ne sont plus utilisables pour accéder au compte distant.
+
+- [x] Accueil direct des nouveaux comptes ; sauvegardes et récupération dans le profil.
+- [x] Double saisie du mot de passe à l’inscription et à la réinitialisation.
+- [x] Bilan de forme quotidien facultatif avec historique privé.

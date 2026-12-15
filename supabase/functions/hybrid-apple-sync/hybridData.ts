@@ -14,7 +14,10 @@ export type PlanStatus = 'done'|'adapted'|'missed';
 export type PlanEdit = { title:string; minutes:number; day:number; sport:Sport|'Repos'; distanceKm?:number; advice?:string };
 export type PlanRecord = { status?:PlanStatus; edit?:PlanEdit; note?:string };
 export type PlanRecords = Record<string,PlanRecord>;
-export type HybridData = { version:1; activities:Activity[]; goals:Goal[]; measurements:Measurement[]; events:Event[]; plan?:PlanRecords; competitionPreset?:1; goalsPreset?:1; milestonesPreset?:1; performancePreset?:1; bodyWeights?:BodyWeight[]; bodyWeightTarget?:number };
+export const FITNESS_STATES=['excellent','good','normal','tired','very_tired','sore','unwell','injury'] as const;
+export type FitnessState=typeof FITNESS_STATES[number];
+export type FitnessCheck={date:string;state:FitnessState;sleepHours?:number;sleepQuality?:number;energy?:number;soreness?:number;stress?:number;motivation?:number;restingHeartRate?:number;note?:string};
+export type HybridData = { version:1; activities:Activity[]; goals:Goal[]; measurements:Measurement[]; events:Event[]; plan?:PlanRecords; competitionPreset?:1; goalsPreset?:1; milestonesPreset?:1; performancePreset?:1; bodyWeights?:BodyWeight[]; bodyWeightTarget?:number; fitnessChecks?:FitnessCheck[] };
 export const defaultGoals: Goal[] = [
   {id:'run5',title:'Record 5 km',category:'Course',unit:'min',baseline:null,current:null,target:25,direction:'down'},
   {id:'half110',title:'Challenge semi-marathon · 1 h 50',category:'Course',unit:'min',baseline:null,current:null,target:110,direction:'down'},
@@ -149,6 +152,7 @@ export function parseData(x:unknown):HybridData {
   if(x.plan!==undefined && (!obj(x.plan)||!Object.entries(x.plan).every(([k,r])=>/^\d{4}-\d{2}-\d{2}:[a-zA-Z0-9-]+$/.test(k)&&obj(r)&&(r.status===undefined||['done','adapted','missed'].includes(String(r.status)))&&(r.note===undefined||str(r.note))&&(r.edit===undefined||(obj(r.edit)&&str(r.edit.title)&&num(r.edit.minutes)&&num(r.edit.day)&&Number.isInteger(r.edit.day)&&r.edit.day<=6&&(sport(r.edit.sport)||r.edit.sport==='Repos')&&(r.edit.distanceKm===undefined||num(r.edit.distanceKm))&&(r.edit.advice===undefined||str(r.edit.advice))))))) throw new Error('Planning invalide.');
   if(x.bodyWeights!==undefined&&(!Array.isArray(x.bodyWeights)||!x.bodyWeights.every(w=>obj(w)&&date(w.date)&&num(w.kg)&&w.kg>0)||new Set(x.bodyWeights.map(w=>w.date)).size!==x.bodyWeights.length))throw new Error('Mesures de poids invalides.');
   if(x.bodyWeightTarget!==undefined&&(!num(x.bodyWeightTarget)||x.bodyWeightTarget<=0))throw new Error('Cible de poids invalide.');
+  if(x.fitnessChecks!==undefined&&(!Array.isArray(x.fitnessChecks)||!x.fitnessChecks.every(c=>obj(c)&&date(c.date)&&FITNESS_STATES.some(s=>s===c.state)&&(c.sleepHours===undefined||(num(c.sleepHours)&&c.sleepHours<=24))&&['sleepQuality','energy','soreness','stress','motivation'].every(k=>c[k]===undefined||(num(c[k])&&Number.isInteger(c[k])&&Number(c[k])>=1&&Number(c[k])<=5))&&(c.restingHeartRate===undefined||(num(c.restingHeartRate)&&c.restingHeartRate>0&&c.restingHeartRate<=300))&&(c.note===undefined||(str(c.note)&&c.note.length<=500)))||new Set(x.fitnessChecks.map(c=>c.date)).size!==x.fitnessChecks.length))throw new Error('État de forme invalide.');
   const ids=(list: {id:string}[])=>new Set(list.map(a=>a.id)).size===list.length;
   const data=x as unknown as HybridData;
   if(!ids(data.activities)||!ids(data.goals)||!ids(data.events)) throw new Error('Identifiants en double.');

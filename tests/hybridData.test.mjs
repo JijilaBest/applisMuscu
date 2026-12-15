@@ -193,3 +193,21 @@ test('Apple catch-up validates French units, accepts valid entries and skips exa
  assert.equal(selectWorkouts(selected.accepted,p.valid).accepted.length,0);
  assert.equal(prepareWorkouts(a).batch,false);assert.throws(()=>prepareWorkouts(Array(31).fill(a)));
 });
+
+import { passwordConfirmationError } from '../src/store/passwordValidation.ts';
+test('password confirmation rejects mismatches and short passwords',()=>{
+ assert.ok(passwordConfirmationError('short','short'));
+ assert.ok(passwordConfirmationError('example-password','Example-password'));
+ assert.ok(passwordConfirmationError('example-password',''));
+ assert.equal(passwordConfirmationError('example-password','example-password'),null);
+});
+test('daily fitness records are optional, validated and preserved during activity updates',()=>{
+ const old=emptyData();
+ assert.equal(parseData(old).fitnessChecks,undefined);
+ const fitnessChecks=[{date:'2026-12-15',state:'tired',sleepHours:7.5,energy:2,stress:3,note:'Test'}];
+ const next={...old,fitnessChecks};
+ assert.deepEqual(parseData(withActivityIndicators(next)).fitnessChecks,fitnessChecks);
+ assert.throws(()=>parseData({...next,fitnessChecks:[...fitnessChecks,...fitnessChecks]}));
+ assert.throws(()=>parseData({...next,fitnessChecks:[{...fitnessChecks[0],energy:6}]}));
+ assert.throws(()=>parseData({...next,fitnessChecks:[{...fitnessChecks[0],sleepHours:25}]}));
+});

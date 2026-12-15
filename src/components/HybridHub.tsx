@@ -7,6 +7,7 @@ import type { ActivityOrigin } from '../store/hybridData';
 import type { Activity, Event, Goal, HybridData, Sport, Measurement, PlanRecord, ReportPeriod, GoalMilestone, BodyWeight } from '../store/hybridData';
 import type { WorkoutSession } from '../types';
 import QuickActivity from './QuickActivity';
+import FitnessCheckIn from './FitnessCheckIn';
 import PeriodReport from './PeriodReport';
 import GoalMilestones from './GoalMilestones';
 import StrengthReport from './StrengthReport';
@@ -101,10 +102,10 @@ export default function HybridHub({userId,history=[],initialTab='Aujourd’hui',
   const [initial]=useState(()=>{if(cloud)return {data:cloud.data,error:''};try{const saved=readData(key);return {data:{...saved,plan:{...legacyPlan(userId),...saved.plan}},error:''};}catch{return {data:emptyData(),error:'Lecture impossible. Une sauvegarde peut être restaurée ; vérifier le stockage avant toute modification.'};}});
   const [localData,setData]=useState(initial.data),[notice,setNotice]=useState(initial.error);
   const data=cloud?.data??localData;
-  const [tab,setTab]=useState<Tab>(initialTab),[year,setYear]=useState(String(new Date().getFullYear())),[energy,setEnergy]=useState('normal');
+  const [tab,setTab]=useState<Tab>(initialTab),[year,setYear]=useState(String(new Date().getFullYear()));
   useEffect(()=>{window.scrollTo({top:0,behavior:'instant'});},[tab]);
   function goToTab(t:Tab){setTab(t);window.scrollTo({top:0,behavior:'instant'});}
-  function save(next:HybridData){if(cloud){const ok=cloud.save(next);setNotice(ok?'Modification transmise à la synchronisation.':'Modification non enregistrée. Vérifier la synchronisation.');return ok;}try{localStorage.setItem(key,JSON.stringify(next));setData(next);setNotice('Enregistré sur cet appareil.');return true;}catch{setNotice('Échec de sauvegarde : les modifications ne sont pas enregistrées.');return false;}}
+  function save(next:HybridData){if(cloud){const ok=cloud.save(next);setNotice(ok?'':'Modification non enregistrée. Vérifier la synchronisation.');return ok;}try{localStorage.setItem(key,JSON.stringify(next));setData(next);setNotice('Enregistré sur cet appareil.');return true;}catch{setNotice('Échec de sauvegarde : les modifications ne sont pas enregistrées.');return false;}}
   function changeGoal(g:Goal,date=localDate()){const old=data.goals.find(x=>x.id===g.id);const visible=view.goals.find(x=>x.id===g.id);const changed=g.current!==null&&visible?.current!==g.current;const updated={...g,current:changed||g.current===null?g.current:old?.current??null,baseline:g.baseline===visible?.baseline?old?.baseline??null:g.baseline};save({...data,goals:data.goals.map(x=>x.id===g.id?updated:x),measurements:changed?[...data.measurements,{date,goalId:g.id,value:g.current!}]:data.measurements});}
   const view=withActivityIndicators(data);
   const records=view.plan||{};
@@ -172,8 +173,7 @@ export default function HybridHub({userId,history=[],initialTab='Aujourd’hui',
           </div>}
         </div>;
       }):<p>Aucune séance prévue.</p>}
-        <label className="hy-field">État de forme<select value={energy} onChange={e=>setEnergy(e.target.value)}><option value="normal">En forme</option><option value="tired">Fatigue / courbatures</option><option value="unwell">Maladie ou symptômes inhabituels</option></select></label>
-        <p className="hy-guide">{energy==='unwell'?'Arrêter ou reporter la séance. En cas de symptômes inhabituels, demander un avis médical ; urgence si douleur thoracique, malaise ou essoufflement sévère.':energy==='tired'?'Privilégier un effort facile, réduire la durée ou prévoir du repos. Ne pas chercher à rattraper les séances manquées.':'Respecter le contenu prévu, s’échauffer et maintenir un effort contrôlé. Le programme reste adaptable.'}</p>
+        <FitnessCheckIn key={date} date={date} entries={data.fitnessChecks??[]} onSave={entry=>save({...data,fitnessChecks:[...(data.fitnessChecks??[]).filter(x=>x.date!==entry.date),entry]})}/>
         <div className="hy-actions"><button className="hy-button hy-primary" onClick={()=>setTab('Planning')}>Voir ma semaine</button><button className="hy-button" onClick={()=>{setTab('Journal');openCapture();}}>Saisir une séance</button></div></section>
       <section className="hy-card"><h3>Ma semaine en chiffres</h3><div className="hy-stats"><div><small>Séances</small><b>{weekStats.sessions}</b></div><div><small>Temps réel</small><b>{duration(weekStats.minutes)}</b></div><div><small>Course</small><b>{round(weekStats.runKm)} km</b></div><div><small>Vélo</small><b>{round(weekStats.bikeKm)} km</b></div><div><small>Natation</small><b>{round(weekStats.swimM)} m</b></div><div><small>Force</small><b>{weekStats.strengthSessions} séances</b></div></div><button className="hy-button" onClick={()=>{setReportPeriod('week');setTab('Bilan');}}>Voir le bilan hebdomadaire</button></section>
       <section className="hy-card"><small>PROCHAINE COMPÉTITION</small><h3>{next?.title||'À programmer'}</h3><p>{next?.date||next?.month||'Ajouter les échéances dans le planning.'}{next?.tentative?' · à confirmer':''}</p><button className="hy-button" onClick={()=>setTab('Planning')}>Gérer mes compétitions</button></section>
@@ -195,6 +195,6 @@ export default function HybridHub({userId,history=[],initialTab='Aujourd’hui',
       <section className="hy-card"><h3>Progression des objectifs</h3>{view.goals.map(g=>{const ms=view.measurements.filter(m=>m.goalId===g.id&&m.date.startsWith(year+'-')).slice().sort((a,b)=>a.date.localeCompare(b.date));return <div key={g.id} className="hy-trend"><b>{g.title}</b><div>{fmt(g.baseline)} → {fmt(g.current)} {g.unit}</div><progress value={goalProgress(g)??0} max={100}/>{ms.length>0&&<details><summary>{ms.length} mesure(s) en {year}</summary>{ms.map((m,i)=><div key={m.date+i}>{m.date} : {m.value} {g.unit}</div>)}</details>}</div>;})}</section>
       </>}
     </>}
-    <section className="hy-card hy-fields"><h3>Sauvegarde privée</h3><p>{cloud?'Le compte synchronise le journal, le planning, les objectifs et les mesures avec Supabase. Une copie JSON facultative permet de conserver une sauvegarde personnelle.':'Le journal est conservé dans ce navigateur. Exporter une sauvegarde avant toute suppression du stockage.'}</p><button className="hy-button" onClick={download}>Exporter mes données JSON</button><label>Importer une sauvegarde ou un profil initial<input type="file" accept=".json,application/json" onChange={restore}/></label><small>Les statuts et modifications du planning sont inclus dans la sauvegarde hybride.</small></section>
+    {!cloud&&<details className="hy-card hy-fields"><summary>Sauvegarde locale</summary><p>{cloud?'Le compte synchronise le journal, le planning, les objectifs et les mesures avec Supabase. Une copie JSON facultative permet de conserver une sauvegarde personnelle.':'Le journal est conservé dans ce navigateur. Exporter une sauvegarde avant toute suppression du stockage.'}</p><button className="hy-button" onClick={download}>Exporter mes données JSON</button><label>Importer une sauvegarde ou un profil initial<input type="file" accept=".json,application/json" onChange={restore}/></label><small>Les statuts et modifications du planning sont inclus dans la sauvegarde hybride.</small></details>}
   </div>;
 }
