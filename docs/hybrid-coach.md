@@ -1,0 +1,5 @@
+# Hybrid Coach
+
+Le coach local est disponible sans IA externe. L'agent distant est désactivé par défaut. Après vérification du tarif et de la confidentialité OVH, créer un token AI Endpoints hors environnement de cours, configurer uniquement côté serveur OVH_AI_ENDPOINTS_ACCESS_TOKEN et HYBRID_OVH_ENABLED=true (jamais VITE_). Modèle unique Olala-v1.0-mini-7A1B, aucune bascule payante. Limites 10 appels par utilisateur/jour, 50 global/jour, 400 caractères, 650 tokens de sortie. L'utilisateur consent avant chaque session de questions libres. Seuls sport, durée et question sont transmis ; aucune lecture du journal ni outil d'écriture. Le filtre de symptômes est indicatif, non exhaustif. En cas d'échec, le coach local reste utilisable. Ne pas transmettre de données personnelles ou de santé. Aucun secret ni compte de cours réutilisé. Tester les réponses et le coût avant activation.
+
+Copies automatiques : 10 révisions par utilisateur, dans la même base. Export JSON dans Profil. Une sauvegarde hors Supabase devra être configurée sur le serveur personnel, avec chiffrement, rétention et test de restauration.

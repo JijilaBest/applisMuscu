@@ -119,3 +119,12 @@ npm run dev
 - [ ] Assistant par séance : explication, étapes, alternatives, réponses rapides et moteur de règles gratuit, même sans modèle IA.
 - [ ] Étudier OVH AI Endpoints (modèle gratuit si accessible et conditions vérifiées), appel serveur authentifié, quota et budget maximal, consentement et minimisation des données ; pas de clés dans le frontend ni d’accès aux données d’autres comptes.
 - [ ] Propositions de modification validées par l’utilisateur, aucune décision médicale ou intensification automatique par IA.
+
+## 11. Coach et autonomie (16 décembre)
+- [x] Profil sportif individuel versionné par semaine, disciplines/jours/niveau/durée ; planning de base généré à partir de la semaine suivante.
+- [x] Assistant local par séance, état de forme en premier, questions rapides et repos volontaire.
+- [x] Proposition de rapprochement Apple Santé pour une activité unique par jour/discipline, confirmation avant association ; séances passées à vérifier.
+- [x] Passeport sportif annuel et badges de progression.
+- [x] Code agent conversationnel OVH, consentement, modèle fixe, quota et mode dégradé ; activation conditionnée à un token serveur et vérification des coûts.
+- [x] Code d'archivage des 10 dernières révisions et export privé dans le profil.
+- [ ] Valider les nouveaux parcours sur iPhone, affiner la périodisation selon les objectifs et événements, permettre report sans surcharge et sauvegarde indépendante chiffrée hors Supabase.

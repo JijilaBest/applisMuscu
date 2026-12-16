@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { bikeProgression } from '../store/bikeProgression';
-import type { PlanRecord, PlanRecords, PlanStatus, Event } from '../store/hybridData';
+import { personalSessions, profileFor } from '../store/coach';
+import type { AthleteProfile, PlanRecord, PlanRecords, PlanStatus, Event } from '../store/hybridData';
 import { Bike, CalendarDays, ChevronLeft, ChevronRight, Dumbbell, Footprints, Waves, Coffee } from 'lucide-react';
 
 type Sport = 'Force' | 'Course' | 'Vélo' | 'Natation' | 'Repos';
@@ -109,8 +110,9 @@ export function template(week:Date,program2027=true):Session[]{
 }
 const fmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });
 export function sessionKey(start:Date,id:string){return dateKey(start)+':'+id;}
-export function plannedSessions(start:Date,records:PlanRecords,program2027=true){
-  return template(start,program2027).map(s=>({...s,...records[sessionKey(start,s.id)]?.edit})).sort((a,b)=>a.day-b.day);
+export function plannedSessions(start:Date,records:PlanRecords,program2027=true,profiles:AthleteProfile[]=[]){
+  const profile=profileFor(dateKey(start),profiles);
+  return (profile?personalSessions(profile,dateKey(start)):template(start,program2027)).map(s=>({...s,...records[sessionKey(start,s.id)]?.edit})).sort((a,b)=>a.day-b.day);
 }
 export function legacyPlan(userId:string):PlanRecords{
   const result:PlanRecords={};
@@ -171,7 +173,7 @@ export function SessionCard({s,start,records,onRecord,onCapture}:{s:Session;star
    </form>}
  </article>;
 }
-export function AnnualRoadmap({records,year,onWeek,events=[],program2027=true}:{records:PlanRecords;year:number;onWeek:(d:Date)=>void;events?:Event[];program2027?:boolean}){
+export function AnnualRoadmap({records,year,onWeek,events=[],program2027=true,profiles=[]}:{records:PlanRecords;year:number;onWeek:(d:Date)=>void;events?:Event[];program2027?:boolean;profiles?:AthleteProfile[]}){
  const today=dateKey(new Date()),first=new Date(year,0,1),last=new Date(year,11,31);
  const counts={done:0,adapted:0,missed:0,pending:0};
  const lookup=new Map<string,{status:keyof typeof statusColor;detail:string}>();
@@ -179,7 +181,7 @@ export function AnnualRoadmap({records,year,onWeek,events=[],program2027=true}:{
    for(let day=0;day<7;day++){
      const d=addDays(w,day),key=dateKey(d);
      if(d<first||d>last)continue;
-     const list=plannedSessions(w,records,program2027).filter(s=>s.day===day&&s.sport!=='Repos');
+     const list=plannedSessions(w,records,program2027,profiles).filter(s=>s.day===day&&s.sport!=='Repos');
      const statuses=list.map(s=>records[sessionKey(w,s.id)]?.status);
      for(const status of statuses){if(status)counts[status]++;else if(key<=today)counts.pending++;}
      const status= list.length===0?'rest':statuses.includes('missed')?'missed':statuses.includes('adapted')?'adapted':statuses.every(s=>s==='done')?'done':'pending';
@@ -197,14 +199,14 @@ export function AnnualRoadmap({records,year,onWeek,events=[],program2027=true}:{
    <small>★ Compétition programmée (date à confirmer si indiquée dans la liste). En cas de plusieurs séances : rouge si l’une est non réalisée, jaune si l’une est adaptée, vert si toutes sont réalisées. Les jours non renseignés restent neutres : aucune séance manquée n’est inventée.</small>
  </section>;
 }
-export default function HybridPlanner({records,onRecord,onCapture,initialWeek,events=[],program2027=true}:Props&{initialWeek?:Date;events?:Event[];program2027?:boolean}){
+export default function HybridPlanner({records,onRecord,onCapture,initialWeek,events=[],program2027=true,profiles=[]}:Props&{initialWeek?:Date;events?:Event[];program2027?:boolean;profiles?:AthleteProfile[]}){
   const [start,setStart]=useState(()=>initialWeek||monday(new Date()));
   const [year,setYear]=useState(initialWeek?.getFullYear()||2027);
-  const sessions=plannedSessions(start,records,program2027),training=sessions.filter(s=>s.sport!=='Repos');
+  const sessions=plannedSessions(start,records,program2027,profiles),training=sessions.filter(s=>s.sport!=='Repos');
   const done=training.filter(s=>records[sessionKey(start,s.id)]?.status==='done').length;
   return <div className="flex flex-col gap-4">
     <div className="hy-card"><h3>Ma feuille de route</h3><label className="hy-field">Année<select value={year} onChange={e=>setYear(Number(e.target.value))}>{Array.from(new Set([2026,2027,2028,new Date().getFullYear()])).sort().map(y=><option key={y}>{y}</option>)}</select></label></div>
-    <AnnualRoadmap program2027={program2027} events={events} records={records} year={year} onWeek={d=>{setStart(d);document.getElementById('hy-week')?.scrollIntoView({behavior:'smooth',block:'start'});}}/>
+    <AnnualRoadmap profiles={profiles} program2027={program2027} events={events} records={records} year={year} onWeek={d=>{setStart(d);document.getElementById('hy-week')?.scrollIntoView({behavior:'smooth',block:'start'});}}/>
     <div id="hy-week" className="hy-card hy-between" style={{scrollMarginTop:140}}>
       <button className="hy-button" aria-label="Semaine précédente" onClick={()=>setStart(d=>addDays(d,-7))}><ChevronLeft/></button>
       <div style={{textAlign:'center'}}><CalendarDays size={18}/><strong style={{display:'block'}}>{fmt.format(start)} – {fmt.format(addDays(start,6))} {addDays(start,6).getFullYear()}</strong><button className="hy-link" onClick={()=>setStart(monday(new Date()))}>Cette semaine</button></div>
