@@ -149,3 +149,9 @@ npm run dev
 - Hors bêta : analyse avancée de la récupération, périodisation automatique autour des compétitions, missions personnelles ; plus tard : bilan annuel en image, hébergement personnel, Alexa, Garmin/Strava. IA externe facultative, non requise.
 
 - [x] Cahier de recette bêta : docs/recette-beta.md. Les parcours manuels ne sont pas déclarés validés avant un test réel.
+
+## 14. Accès quotidien avant serveur personnel
+- [x] Manifest, icônes iPhone et métadonnées d’écran d’accueil (mode autonome en ligne, sans cache des données privées).
+- [ ] Confirmer que Vercel sert la branche hybrid-athlete-2027 sur le domaine existant, tester Safari iPhone et connexion depuis réseau mobile Mac éteint.
+- [ ] Contrôler la conservation des historiques lors des futures évolutions : migration non destructive, export avant mise à jour structurante et test de restauration sur compte de recette.
+- [ ] Export personnel régulier vers un emplacement indépendant ; sauvegarde automatisée hors Supabase ultérieure.

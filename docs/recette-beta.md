@@ -21,3 +21,11 @@ Utiliser un compte de test pour les créations/suppressions. Ne pas modifier le 
 | B16 | Safari iPhone : ajouter à l'écran d'accueil, ouvrir, recharger | Installation et connexion fonctionnelles sur URL HTTPS ; PWA à finaliser |
 
 Hors bêta : analyse avancée de la récupération, adaptation automatique aux compétitions, missions personnelles ; plus tard : bilan annuel en image, serveur personnel, Alexa. Aucun service IA externe requis.
+
+| B17 | Mac éteint, iPhone en 4G/5G, ouvrir l’icône et enregistrer sur compte de test | Accès HTTPS, écriture cloud, reconnexion et journal identique |
+| B18 | Enregistrer une activité datée de l’année précédente sur compte de test, recharger puis changer année du bilan | Historique intact, statistiques filtrées par année, aucun nettoyage automatique |
+| B19 | Exporter JSON puis restaurer sur le même compte de test après modification contrôlée | Activités, objectifs, planning et anciens champs récupérés, sans écrasement du compte réel |
+| B20 | Coupure réseau pendant une saisie, retour du réseau et contrôle de la révision | Modification en attente puis synchronisée, pas de doublon ; conflit explicite si une autre version existe |
+| B21 | Mise à jour applicative sur journal existant et comparaison avant/après | Identifiants, dates et résultats préservés, aucune réinitialisation |
+
+Le raccourci d’écran d’accueil fonctionne en ligne ; pas de service worker ni de cache hors connexion pour cette bêta. Les 10 révisions de sauvegarde sont des versions du journal complet, pas une limite de 10 activités ni de 10 jours.
