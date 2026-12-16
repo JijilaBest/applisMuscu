@@ -47,6 +47,6 @@ export default function QuickActivity({link,existing,onSave,onCancel,inline=fals
   <details><summary>Autres données facultatives</summary><div className="hy-fields"><label>Effort ressenti (1–10)<input type="number" min="1" max="10" value={effort} onChange={e=>setEffort(e.target.value)}/></label><label>Fréquence cardiaque moyenne (bpm)<input type="number" min="1" max="300" step="any" value={hr} onChange={e=>setHr(e.target.value)}/></label><label>Calories actives (kcal, facultatif)<input type="number" min="0" max="20000" step="any" value={calories} onChange={e=>setCalories(e.target.value)}/></label><label>Notes<textarea rows={2} value={note} onChange={e=>setNote(e.target.value)}/></label></div></details>
   {(link||existing?.planKey)&&<label className="hy-check"><input type="checkbox" checked={adapted} onChange={e=>setAdapted(e.target.checked)}/> Séance adaptée par rapport au plan</label>}
   {error&&<p role="alert">{error}</p>}
-  <button className="hy-button hy-primary" type="submit">{existing?'Mettre à jour mes résultats':'Valider ma séance'}</button>{!inline&&<button type="button" className="hy-button" onClick={onCancel}>Annuler</button>}
+  <button className="hy-button hy-primary" type="submit">{existing?'Mettre à jour mes résultats':'Valider ma séance'}</button><button type="button" className="hy-button" onClick={onCancel}>Annuler</button>
  </form>;
 }

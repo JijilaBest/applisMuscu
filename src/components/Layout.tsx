@@ -10,21 +10,21 @@ interface LayoutProps {
   onLogout: () => void;
 }
 
-const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab, currentUser, onLogout }) => {
+const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab, currentUser }) => {
   const navigate=(tab:string)=>{setActiveTab(tab);window.scrollTo({top:0,behavior:'instant'});};
   const primaryAvatar = Array.from(currentUser.id).reduce((sum,c)=>sum+c.charCodeAt(0),0)%2===0;
   const avatarBg = primaryAvatar ? 'var(--primary)' : 'var(--secondary)';
   const borderColor = primaryAvatar ? '#FF1493' : '#9B59B6';
 
   return (
-    <div className="flex flex-col" style={{ minHeight: '100vh', paddingBottom: '80px' }}>
+    <div className="hy-app-shell flex flex-col">
       {/* En-tête */}
-      <header className="glass-card" style={{ borderRadius: 0, borderTop: 0, borderLeft: 0, borderRight: 0, padding: '1rem', position: 'sticky', top: 0, zIndex: 10, boxShadow: '0 4px 0px #FFC0CB' }}>
+      <header className="glass-card hy-app-header" style={{ borderRadius: 0, borderTop: 0, borderLeft: 0, borderRight: 0, padding: '1rem', position: 'sticky', top: 0, zIndex: 10, boxShadow: '0 4px 0px #FFC0CB' }}>
         <div className="container flex items-center justify-between">
           <h1 className="text-gradient" style={{ fontSize: '1.8rem' }}>
             Hybrid Athlete
           </h1>
-          <button onClick={onLogout} className="flex items-center gap-2" style={{ background: 'none', border: 'none', cursor: 'pointer' }} title="Changer de profil">
+          <button onClick={()=>navigate('profile')} className="flex items-center gap-2" style={{ background: 'none', border: 'none', cursor: 'pointer' }} title="Ouvrir mon profil">
             <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 500 }}>{currentUser.name.split(' ')[0]}</span>
             <div style={{
               width: '36px', height: '36px', borderRadius: 'var(--radius-full)',
@@ -41,12 +41,12 @@ const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab, curr
       </header>
 
       {/* Zone de contenu */}
-      <main className="container flex-col" style={{ flex: 1, padding: '2rem 1rem' }}>
+      <main className="container hy-app-main flex-col">
         {children}
       </main>
 
       {/* Navigation du bas */}
-      <nav className="glass-card" style={{
+      <nav className="glass-card hy-app-nav" style={{
         position: 'fixed',
         bottom: 0,
         left: 0,

@@ -139,3 +139,11 @@ npm run dev
 - [x] Questions rapides et reconnaissance des questions courantes en français ; réponse explicite hors périmètre, sans inventer d’informations.
 - [x] Aucun appel IA externe depuis le coach ; pas de clé OVH requise. Agent serveur conservé désactivé pour une éventuelle version future.
 - [ ] Tester sur iPhone, affiner les consignes selon les retours utilisateurs.
+
+## 13. Périmètre bêta 0.1 — décision du 16 décembre
+- [x] Largeur stable entre les onglets, navigation mobile et desktop, accès profil sans déconnexion involontaire.
+- [x] Report distinct de l’adaptation réalisée, jours libres sur les 7 prochains jours, report intersemaine sans duplication, annulation avant réalisation.
+- [x] Saisie des résultats à la demande, protection contre les doublons de séance liée et nettoyage du statut après suppression.
+- [ ] Valider les parcours réels sur Mac et iPhone : connexion, accueil, report/annulation, réalisation, journal, coach, sauvegarde, Apple Santé, duel à deux comptes, installation PWA.
+- [ ] Corriger les anomalies bloquantes avant diffusion de la bêta.
+- Hors bêta : analyse avancée de la récupération, périodisation automatique autour des compétitions, missions personnelles ; plus tard : bilan annuel en image, hébergement personnel, Alexa, Garmin/Strava. IA externe facultative, non requise.

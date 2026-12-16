@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { applyRescheduledSessions } from '../store/reschedule';
+import type { ReportOption } from '../store/reschedule';
 import { bikeProgression } from '../store/bikeProgression';
 import { personalSessions, profileFor } from '../store/coach';
 import type { AthleteProfile, PlanRecord, PlanRecords, PlanStatus, Event } from '../store/hybridData';
@@ -112,7 +114,7 @@ const fmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' })
 export function sessionKey(start:Date,id:string){return dateKey(start)+':'+id;}
 export function plannedSessions(start:Date,records:PlanRecords,program2027=true,profiles:AthleteProfile[]=[]){
   const profile=profileFor(dateKey(start),profiles);
-  return (profile?personalSessions(profile,dateKey(start)):template(start,program2027)).map(s=>({...s,...records[sessionKey(start,s.id)]?.edit})).sort((a,b)=>a.day-b.day);
+  return applyRescheduledSessions(profile?personalSessions(profile,dateKey(start)):template(start,program2027),dateKey(start),records);
 }
 export function legacyPlan(userId:string):PlanRecords{
   const result:PlanRecords={};
@@ -140,36 +142,40 @@ export function sessionAdvice(s:Session){
   if(s.sport==='Natation')return 'Respiration, flottaison et technique avec le maître-nageur. Éviter la nage en solitaire en eau libre.';
   return 'Repos, sommeil et alimentation suffisante. Mobilité douce facultative.';
 }
-const statusText={done:'Réalisée',adapted:'Adaptée / reportée',missed:'Non réalisée'} as const;
+const statusText={done:'Réalisée',adapted:'Réalisée avec adaptation',missed:'Non réalisée'} as const;
 const statusColor={done:'#15803d',adapted:'#b45309',missed:'#b91c1c',pending:'#d8d1d9',rest:'#ece8ed'};
-type Props={records:PlanRecords;onRecord:(key:string,record:PlanRecord)=>void;onCapture?:(s:Session,start:Date)=>void};
-export function SessionCard({s,start,records,onRecord,onCapture}:{s:Session;start:Date}&Props){
+type Props={records:PlanRecords;onRecord:(key:string,record:PlanRecord)=>boolean;onCapture?:(s:Session,start:Date)=>void;activities?:import('../store/hybridData').Activity[];reportChoices?:(s:Session,start:Date)=>ReportOption[];onReport?:(s:Session,start:Date,option:ReportOption)=>boolean;onUndoReport?:(key:string)=>boolean};
+export function SessionCard({s,start,records,onRecord,onCapture,activities=[],reportChoices,onReport,onUndoReport}:{s:Session;start:Date}&Props){
  const k=sessionKey(start,s.id),record=records[k]||{};
- const [editing,setEditing]=useState(false);
+ const [editing,setEditing]=useState(false),[reporting,setReporting]=useState(false),[target,setTarget]=useState('');
+ const linked=activities.some(a=>a.planKey===k),choices=reportChoices?.(s,start)??[],canReport=s.sport!=='Repos'&&!linked&&record.status!=='done'&&record.status!=='adapted';
  const [title,setTitle]=useState(s.title),[sport,setSport]=useState<Sport>(s.sport),[day,setDay]=useState(s.day),[mins,setMins]=useState(String(s.minutes)),[km,setKm]=useState(s.distanceKm===undefined?'':String(s.distanceKm)),[advice,setAdvice]=useState(sessionAdvice(s)),[note,setNote]=useState(record.note||'');
  const {icon:Icon,color}=sports[s.sport];
  const future=dateKey(addDays(start,s.day))>dateKey(new Date());
  function open(){setTitle(s.title);setSport(s.sport);setDay(s.day);setMins(String(s.minutes));setKm(s.distanceKm===undefined?'':String(s.distanceKm));setAdvice(sessionAdvice(s));setNote(record.note||'');setEditing(true);}
  return <article className="hy-card" style={{borderLeft:'4px solid '+(record.status?statusColor[record.status]:color)}}>
-   <div className="hy-between"><small>{days[s.day]} {fmt.format(addDays(start,s.day))} · {s.sport}</small><small>{record.status?statusText[record.status]:s.sport==='Repos'?'Repos':'À renseigner'}</small></div>
+   <div className="hy-between"><small>{days[s.day]} {fmt.format(addDays(start,s.day))} · {s.sport}</small><small>{record.status?statusText[record.status]:s.sport==='Repos'?'Repos':record.rescheduledFrom?'Reportée · à faire':future?'Prévue':'À renseigner'}</small></div>
    <div className="flex items-center gap-2"><Icon color={color} size={23}/><h3>{s.title}</h3></div>
    {s.sport!=='Repos'&&<p>{s.minutes} min indicatives{s.distanceKm!==undefined?' · '+s.distanceKm.toLocaleString('fr-FR',{maximumFractionDigits:2})+' km':''}</p>}
    {s.source&&<small>{record.edit?'Séance personnalisée · base '+s.source:s.source}</small>}
    <p className="hy-guide">{sessionAdvice(s)}</p>
    {s.sport!=='Repos'&&!future&&onCapture&&<button className="hy-button hy-primary" onClick={()=>onCapture(s,start)}>Démarrer / renseigner les résultats</button>}
-   {s.sport!=='Repos'&& !future && <div className="hy-actions">{(['done','adapted','missed'] as PlanStatus[]).map(status=><button key={status} className="hy-button" aria-pressed={record.status===status} style={{borderColor:statusColor[status],color:record.status===status?'white':statusColor[status],background:record.status===status?statusColor[status]:'white'}} onClick={()=>onRecord(k,{...record,status:record.status===status?undefined:status})}>{statusText[status]}</button>)}</div>}
+   {s.sport!=='Repos'&& !future && !linked && <div className="hy-actions">{(['done','adapted','missed'] as PlanStatus[]).map(status=><button key={status} className="hy-button" aria-pressed={record.status===status} style={{borderColor:statusColor[status],color:record.status===status?'white':statusColor[status],background:record.status===status?statusColor[status]:'white'}} onClick={()=>onRecord(k,{...record,status:record.status===status?undefined:status})}>{statusText[status]}</button>)}</div>}
+   {record.rescheduledFrom&&<small>Reportée depuis la semaine du {record.rescheduledFrom.slice(0,10)}.</small>}
+   {canReport&&onReport&&<><button type="button" className="hy-button" onClick={()=>{setReporting(!reporting);setTarget(choices[0]?.date??'');}}>{reporting?'Fermer':'Reporter la séance'}</button>{reporting&&<div className="hy-fields hy-guide">{choices.length?<><label>Nouveau jour disponible<select value={target} onChange={e=>setTarget(e.target.value)}>{choices.map(o=><option key={o.date} value={o.date}>{new Date(o.date+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</option>)}</select></label><small>La séance reste à réaliser à la nouvelle date, sans doublon.</small><button type="button" className="hy-button hy-primary" onClick={()=>{const o=choices.find(x=>x.date===target);if(o&&onReport(s,start,o))setReporting(false);}}>Confirmer le report</button></>:<small>Aucun jour libre compatible dans les 7 prochains jours. Ne pas empiler les efforts.</small>}</div>}</>}
+   {record.rescheduledFrom&&!record.status&&!linked&&onUndoReport&&<button type="button" className="hy-link" onClick={()=>onUndoReport(k)}>Annuler le report</button>}
    {record.note&&<small>Note : {record.note}</small>}
-   <button className="hy-button" onClick={()=>editing?setEditing(false):open()}>{editing?'Fermer':'Modifier la séance'}</button>
-   {editing&&<form className="hy-fields" onSubmit={e=>{e.preventDefault();const m=Number(mins),d=km.trim()===''?undefined:Number(km);if(!title.trim()||!Number.isFinite(m)||m<0||(sport!=='Repos'&&m<=0)||(d!==undefined&&(!Number.isFinite(d)||d<0)))return;onRecord(k,{...record,status:sport==='Repos'?undefined:record.status,edit:{title:title.trim(),sport,day,minutes:sport==='Repos'?0:m,distanceKm:sport==='Course'||sport==='Vélo'?d:undefined,advice:advice.trim()},note:note.trim()});setEditing(false);}}>
+   {!linked&&<button className="hy-button" onClick={()=>editing?setEditing(false):open()}>{editing?'Fermer':'Modifier les consignes / la durée'}</button>}
+   {editing&&<form className="hy-fields" onSubmit={e=>{e.preventDefault();const m=Number(mins),d=km.trim()===''?undefined:Number(km);if(!title.trim()||!Number.isFinite(m)||m<0||(sport!=='Repos'&&m<=0)||(d!==undefined&&(!Number.isFinite(d)||d<0)))return;if(onRecord(k,{...record,status:sport==='Repos'?undefined:record.status,edit:{title:title.trim(),sport,day,minutes:sport==='Repos'?0:m,distanceKm:sport==='Course'||sport==='Vélo'?d:undefined,advice:advice.trim()},note:note.trim()}))setEditing(false);}}>
      <label>Intitulé<input required value={title} onChange={e=>setTitle(e.target.value)}/></label>
      <label>Discipline<select value={sport} onChange={e=>setSport(e.target.value as Sport)}>{Object.keys(sports).map(v=><option key={v}>{v}</option>)}</select></label>
-     <label>Jour<select value={day} onChange={e=>setDay(Number(e.target.value))}>{days.map((v,i)=><option key={v} value={i}>{v}</option>)}</select></label>
+     <small>Pour changer la date, utiliser « Reporter la séance ».</small>
      {sport!=='Repos'&&<label>Durée (min)<input required type="number" min="1" value={mins} onChange={e=>setMins(e.target.value)}/></label>}
      {(sport==='Course'||sport==='Vélo')&&<label>Distance (km)<input type="number" step="any" min="0" value={km} onChange={e=>setKm(e.target.value)}/></label>}
      <label>Contenu / consignes<textarea rows={4} value={advice} onChange={e=>setAdvice(e.target.value)}/></label>
      <label>Notes personnelles<textarea rows={2} value={note} onChange={e=>setNote(e.target.value)}/></label>
      <button className="hy-button hy-primary">Enregistrer la modification</button>
-     {record.edit&&<button type="button" className="hy-button" onClick={()=>{onRecord(k,{...record,edit:undefined});setEditing(false);}}>Rétablir la séance proposée</button>}
+     {record.edit&&!record.rescheduledFrom&&<button type="button" className="hy-button" onClick={()=>{onRecord(k,{...record,edit:undefined});setEditing(false);}}>Rétablir la séance proposée</button>}
    </form>}
  </article>;
 }
@@ -199,14 +205,14 @@ export function AnnualRoadmap({records,year,onWeek,events=[],program2027=true,pr
    <small>★ Compétition programmée (date à confirmer si indiquée dans la liste). En cas de plusieurs séances : rouge si l’une est non réalisée, jaune si l’une est adaptée, vert si toutes sont réalisées. Les jours non renseignés restent neutres : aucune séance manquée n’est inventée.</small>
  </section>;
 }
-export default function HybridPlanner({records,onRecord,onCapture,initialWeek,events=[],program2027=true,profiles=[]}:Props&{initialWeek?:Date;events?:Event[];program2027?:boolean;profiles?:AthleteProfile[]}){
+export default function HybridPlanner({records,onRecord,onCapture,activities,reportChoices,onReport,onUndoReport,initialWeek,events=[],program2027=true,profiles=[]}:Props&{initialWeek?:Date;events?:Event[];program2027?:boolean;profiles?:AthleteProfile[]}){
   const [start,setStart]=useState(()=>initialWeek||monday(new Date()));
-  const [year,setYear]=useState(initialWeek?.getFullYear()||2027);
+  const [year,setYear]=useState(initialWeek?.getFullYear()||new Date().getFullYear());
   const sessions=plannedSessions(start,records,program2027,profiles),training=sessions.filter(s=>s.sport!=='Repos');
   const done=training.filter(s=>records[sessionKey(start,s.id)]?.status==='done').length;
   return <div className="flex flex-col gap-4">
     <div className="hy-card"><h3>Ma feuille de route</h3><label className="hy-field">Année<select value={year} onChange={e=>setYear(Number(e.target.value))}>{Array.from(new Set([2026,2027,2028,new Date().getFullYear()])).sort().map(y=><option key={y}>{y}</option>)}</select></label></div>
-    <AnnualRoadmap profiles={profiles} program2027={program2027} events={events} records={records} year={year} onWeek={d=>{setStart(d);document.getElementById('hy-week')?.scrollIntoView({behavior:'smooth',block:'start'});}}/>
+    <details className="hy-card"><summary>Voir le calendrier annuel</summary><AnnualRoadmap profiles={profiles} program2027={program2027} events={events} records={records} year={year} onWeek={d=>{setStart(d);document.getElementById('hy-week')?.scrollIntoView({behavior:'smooth',block:'start'});}}/></details>
     <div id="hy-week" className="hy-card hy-between" style={{scrollMarginTop:140}}>
       <button className="hy-button" aria-label="Semaine précédente" onClick={()=>setStart(d=>addDays(d,-7))}><ChevronLeft/></button>
       <div style={{textAlign:'center'}}><CalendarDays size={18}/><strong style={{display:'block'}}>{fmt.format(start)} – {fmt.format(addDays(start,6))} {addDays(start,6).getFullYear()}</strong><button className="hy-link" onClick={()=>setStart(monday(new Date()))}>Cette semaine</button></div>
@@ -214,7 +220,7 @@ export default function HybridPlanner({records,onRecord,onCapture,initialWeek,ev
     </div>
     <section className="hy-card"><h3>{done} / {training.length} séances réalisées</h3><progress value={done} max={Math.max(1,training.length)}/><p>{training.reduce((n,s)=>n+s.minutes,0)} min indicatives · {training.filter(s=>s.sport==='Course').reduce((n,s)=>n+(s.distanceKm||0),0).toLocaleString('fr-FR',{maximumFractionDigits:2})} km de course renseignés</p></section>
     {events.filter(e=>e.date>=dateKey(start)&&e.date<=dateKey(addDays(start,6))).map(e=><section className="hy-card" key={e.id} style={{borderLeft:'4px solid #a04c83'}}><strong>★ {e.title}</strong><small>{e.date}{e.tentative?' · à confirmer':''} · {e.done?'Terminée':'Prévue'}</small><small>Prévoir une adaptation des séances autour de cette compétition.</small></section>)}
-    {sessions.map(s=><SessionCard key={sessionKey(start,s.id)} s={s} start={start} records={records} onRecord={onRecord} onCapture={onCapture}/>)}
-    <small>Les adaptations sont enregistrées par semaine. Les modèles saisonniers restent indicatifs hors séances Kiprun fournies.</small>
+    {sessions.map(s=><SessionCard key={sessionKey(start,s.id)} s={s} start={start} records={records} onRecord={onRecord} onCapture={onCapture} activities={activities} reportChoices={reportChoices} onReport={onReport} onUndoReport={onUndoReport}/>)}
+    {Object.entries(records).filter(([k,r])=>k.startsWith(dateKey(start)+':')&&r.rescheduledTo).map(([k,r])=><div key={k} className="hy-game-round"><small>Séance déplacée vers la semaine du {r.rescheduledTo!.slice(0,10)}.</small>{onUndoReport&&!records[r.rescheduledTo!]?.status&&!activities?.some(a=>a.planKey===r.rescheduledTo)&&<button className="hy-link" onClick={()=>onUndoReport(k)}>Annuler le report</button>}</div>)}<small>Les adaptations sont enregistrées par semaine. Les modèles saisonniers restent indicatifs hors séances Kiprun fournies.</small>
   </div>;
 }

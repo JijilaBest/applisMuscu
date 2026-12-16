@@ -286,3 +286,24 @@ test('local chat answers from actual session, with no external model',()=>{
  assert.match(localCoachReply('Comment faire ?', {...ctx,check:{date:ctx.date,state:'injury'}}),/reporter/);
  assert.match(localCoachReply('C’est quoi le 30/30 ?',ctx),/30 secondes/);
 });
+
+import {reportOptions,moveSession,undoReport,applyRescheduledSessions} from '../src/store/reschedule.ts';
+test('reporting preserves one session, does not complete it, and can undo across weeks',()=>{
+ const s={id:'b1',day:2,sport:'Vélo',title:'Vélo',minutes:30};
+ const source='2026-12-14:b1',d={...emptyData(),plan:{}};
+ const option={date:'2026-12-22',week:'2026-12-21',day:1};
+ const moved=moveSession(d,source,s,option,'2026-12-16','Facile');
+ assert.ok(moved);
+ assert.equal(applyRescheduledSessions([s],'2026-12-14',moved.plan).length,0);
+ const target=applyRescheduledSessions([],'2026-12-21',moved.plan);
+ assert.equal(target.length,1);assert.equal(target[0].day,1);assert.equal(target[0].minutes,30);
+ assert.equal(moved.plan[moved.plan[source].rescheduledTo].status,undefined);
+ assert.ok(parseData(moved));
+ assert.equal(applyRescheduledSessions([s],'2026-12-14',undoReport(moved,source).plan).length,1);
+ assert.equal(moveSession({...d,activities:[{id:'a',sport:'Vélo',date:'2026-12-16',minutes:30,note:'',planKey:source}]},source,s,option,'2026-12-16',''),null);
+});
+test('report choices exclude occupied days, competitions, and past days',()=>{
+ const rows=[{key:'x',date:'2026-12-17',sport:'Course'}];
+ const opts=reportOptions('source','2026-12-16','2026-12-16',rows,[{id:'a',date:'2026-12-18',sport:'Vélo',minutes:20,note:''}],[{id:'r',date:'2026-12-19',title:'Course',month:'2026-12',done:false}]);
+ assert.ok(opts.some(o=>o.date==='2026-12-20'));assert.ok(opts.every(o=>!['2026-12-16','2026-12-17','2026-12-18','2026-12-19'].includes(o.date)));
+});
