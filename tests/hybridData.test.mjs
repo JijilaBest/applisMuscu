@@ -269,3 +269,20 @@ test('coach personal reference uses recorded past workouts without a speed targe
  assert.equal(recentSportReference(rows,'Course','2026-12-16'),null);
  assert.equal(recentSportReference(rows,'Vélo','2026-12-15'),null);
 });
+
+import { localCoachReply,detectTopic } from '../src/store/localCoach.ts';
+test('local chat answers from actual session, with no external model',()=>{
+ const session={id:'b1',day:2,sport:'Vélo',title:'Endurance douce',minutes:40};
+ const ctx={session,advice:'10 min faciles, 25 min endurance, 5 min retour au calme.',date:'2026-12-16',activities:[{id:'a',sport:'Vélo',date:'2026-12-15',minutes:50,distance:20,note:''}]};
+ assert.match(localCoachReply('Détaille ma séance',ctx),/25 min endurance/);
+ assert.equal(detectTopic('À quelle vitesse rouler ?'),'intensity');
+ assert.match(localCoachReply('Je n’ai que 20 min',ctx),/20 min/);
+ assert.match(localCoachReply('Je n’ai que 10 min',ctx),/repos/);
+ assert.match(localCoachReply('Mes dernières performances ?',ctx),/24 km\/h/);
+ assert.match(localCoachReply('Puis-je utiliser un vélo d’intérieur ?',ctx),/vélo d’intérieur/);
+ assert.match(localCoachReply('Quelle distance prévue ?',ctx),/Aucune distance/);
+ assert.match(localCoachReply('Bonjour',ctx),/assistant de séance local/);
+ assert.match(localCoachReply('Comment courir avec une douleur thoracique ?',ctx),/urgences/);
+ assert.match(localCoachReply('Comment faire ?', {...ctx,check:{date:ctx.date,state:'injury'}}),/reporter/);
+ assert.match(localCoachReply('C’est quoi le 30/30 ?',ctx),/30 secondes/);
+});

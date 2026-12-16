@@ -116,8 +116,8 @@ npm run dev
 - [x] Progression vélo du programme facultatif Hybrid 2027 (décembre à août), adaptations manuelles prioritaires et semaines spéciales conservées.
 - [ ] Profil sportif individuel : disciplines, disponibilités, niveau, objectifs, calendrier et préférence de charge ; ne pas imposer les compétitions personnelles du modèle.
 - [ ] Associer les activités importées aux séances prévues et traiter les séances manquées sans empiler les efforts.
-- [ ] Assistant par séance : explication, étapes, alternatives, réponses rapides et moteur de règles gratuit, même sans modèle IA.
-- [ ] Étudier OVH AI Endpoints (modèle gratuit si accessible et conditions vérifiées), appel serveur authentifié, quota et budget maximal, consentement et minimisation des données ; pas de clés dans le frontend ni d’accès aux données d’autres comptes.
+- [x] Assistant local par séance : explications, questions rapides et texte libre limité aux questions courantes ; aucun appel externe.
+- [ ] Reporté : IA externe OVH uniquement si un besoin réel apparaît. Le chatbot local ne nécessite aucun token.
 - [ ] Propositions de modification validées par l’utilisateur, aucune décision médicale ou intensification automatique par IA.
 
 ## 11. Coach et autonomie (16 décembre)
@@ -133,3 +133,9 @@ npm run dev
 
 - [x] Coach : affiche le dernier repère réel de la discipline (durée, distance, vitesse vélo), sans objectif de dépassement automatique.
 - [ ] Vérifier la sortie vélo déclarée du 16 décembre (20 km / 50 min) après synchronisation ; ne pas créer de doublon.
+
+## 12. Simplification du coach
+- [x] Un bouton Demander au coach par séance dans Aujourd’hui, conversation locale, consignes du plan et repères personnels.
+- [x] Questions rapides et reconnaissance des questions courantes en français ; réponse explicite hors périmètre, sans inventer d’informations.
+- [x] Aucun appel IA externe depuis le coach ; pas de clé OVH requise. Agent serveur conservé désactivé pour une éventuelle version future.
+- [ ] Tester sur iPhone, affiner les consignes selon les retours utilisateurs.
