@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { bikeProgression } from '../store/bikeProgression';
 import type { PlanRecord, PlanRecords, PlanStatus, Event } from '../store/hybridData';
 import { Bike, CalendarDays, ChevronLeft, ChevronRight, Dumbbell, Footprints, Waves, Coffee } from 'lucide-react';
 
@@ -65,7 +66,7 @@ const winterPlan: Record<string, [string,number,string,number,string,number]> = 
   '2027-02-15':['40 min footing + renforcement',40,'3 × 2 500 m allure spécifique',81,'16 km endurance',118],
   '2027-02-22':['11 km endurance',81,'4 × 600 m (récup. 200 m)',59,'2 500 m allure spécifique',53],
 };
-export function template(week: Date,program2027=true): Session[] {
+function seasonalTemplate(week: Date,program2027=true): Session[] {
   if(!program2027)return base;
   const key=dateKey(week);
   const plan=winterPlan[key];
@@ -92,6 +93,19 @@ export function template(week: Date,program2027=true): Session[] {
   if (month >= 2 && month <= 4) return [...base.filter(s => s.id !== 'b1'), swim, { ...base[2], day: 4, minutes: 25 }].sort((a,b) => a.day - b.day);
   if (month >= 8 && month <= 11) return [...base, {...swim,day:4,minutes:35}].sort((a,b)=>a.day-b.day);
   return base;
+}
+export function template(week:Date,program2027=true):Session[]{
+ const rows=seasonalTemplate(week,program2027);
+ if(!program2027)return rows;
+ const key=dateKey(week),bike=bikeProgression(key);
+ // Keep the existing special recovery/taper weeks; do not modify competition-week exceptions.
+ if(!bike||key==='2027-03-01'||key==='2027-03-08')return rows;
+ return rows.map(s=>{
+  if(s.sport!=='Vélo')return s;
+  const minutes=s.id==='b2'?bike.second:bike.first;
+  if(minutes===undefined)return s;
+  return {...s,minutes,source:'Progression vélo · Hybrid 2027',advice:minutes<=30?'5 min de mise en route, '+(minutes-10)+' min de pédalage facile, 5 min de retour au calme. Rester à une intensité conversationnelle.':'10 min de mise en route, '+(minutes-20)+' min à intensité facile et régulière, 10 min de retour au calme. Durée indicative, raccourcir si fatigue ou récupération insuffisante.'};
+ });
 }
 const fmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });
 export function sessionKey(start:Date,id:string){return dateKey(start)+':'+id;}

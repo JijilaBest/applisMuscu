@@ -243,3 +243,14 @@ test('palmares respects participant orientation and only counts closed challenge
  assert.equal(canClose({...m,status:'accepted',ends_on:'2026-12-15'},'2026-12-16'),false);
  assert.equal(canClose({...m,status:'accepted',ends_on:'2026-12-15'},'2026-12-17'),true);
 });
+
+import { bikeProgression } from '../src/store/bikeProgression.ts';
+test('optional 2027 bicycle progression preserves phased training ranges',()=>{
+ assert.deepEqual(bikeProgression('2026-12-14'),{first:25});
+ assert.deepEqual(bikeProgression('2027-01-25'),{first:45});
+ assert.deepEqual(bikeProgression('2027-02-15'),{first:45});
+ assert.deepEqual(bikeProgression('2027-04-19'),{first:60});
+ assert.deepEqual(bikeProgression('2027-06-07'),{first:45,second:75});
+ assert.deepEqual(bikeProgression('2027-07-26'),{first:75,second:120});
+ assert.equal(bikeProgression('2027-09-06'),null);
+});

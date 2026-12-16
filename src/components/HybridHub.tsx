@@ -98,7 +98,7 @@ function AddEvent({onAdd}:{onAdd:(e:Event)=>void}){
     <h3>Ajouter une compétition</h3><label>Nom<input required maxLength={100} value={title} onChange={e=>setTitle(e.target.value)}/></label><label>Mois<input type="month" required value={month} onChange={e=>setMonth(e.target.value)}/></label><button className="hy-button">Ajouter</button>
   </form>;
 }
-export default function HybridHub({userId,history=[],initialTab='Aujourd’hui',cloud}:{userId:string;history?:WorkoutSession[];initialTab?:Tab;cloud?:{data:HybridData;save:(data:HybridData)=>boolean}}){
+export default function HybridHub({userId,displayName,history=[],initialTab='Aujourd’hui',cloud}:{userId:string;displayName?:string;history?:WorkoutSession[];initialTab?:Tab;cloud?:{data:HybridData;save:(data:HybridData)=>boolean}}){
   const key='hybrid-data-v1:'+userId;
   const [initial]=useState(()=>{if(cloud)return {data:cloud.data,error:''};try{const saved=readData(key);return {data:{...saved,plan:{...legacyPlan(userId),...saved.plan}},error:''};}catch{return {data:emptyData(),error:'Lecture impossible. Une sauvegarde peut être restaurée ; vérifier le stockage avant toute modification.'};}});
   const [localData,setData]=useState(initial.data),[notice,setNotice]=useState(initial.error);
@@ -151,7 +151,7 @@ export default function HybridHub({userId,history=[],initialTab='Aujourd’hui',
   const bikeKm=round(yearRows.filter(a=>a.sport==='Vélo').reduce((n,a)=>n+(a.distance||0),0));
   const swimM=round(yearRows.filter(a=>a.sport==='Natation').reduce((n,a)=>n+(a.distance||0),0));
   return <div className="hy-hub">
-    <header className="hy-hero"><small>MON PROJET SPORTIF</small><h2>Hybrid Athlete</h2><p>Force • Endurance • Technique • Récupération</p><div className="hy-between"><span>{complete}/{data.goals.length} objectifs réalisés</span><strong>{data.goals.length?Math.round(complete/data.goals.length*100):0}%</strong></div><progress max={Math.max(1,data.goals.length)} value={complete} aria-label="Objectifs réalisés"/></header>
+    <header className="hy-hero"><small>MON PROJET SPORTIF</small><h2>{tab==='Aujourd’hui'?(displayName?.trim()?`Bonjour ${displayName.trim()} ☀️`:'Bonjour ☀️'):'Hybrid Athlete'}</h2><p>Force • Endurance • Technique • Récupération</p><div className="hy-between"><span>{complete}/{data.goals.length} objectifs réalisés</span><strong>{data.goals.length?Math.round(complete/data.goals.length*100):0}%</strong></div><progress max={Math.max(1,data.goals.length)} value={complete} aria-label="Objectifs réalisés"/></header>
     <div className="hy-tabs" aria-label="Navigation hybride">{tabs.map(t=><button key={t} aria-pressed={tab===t} onClick={()=>goToTab(t)}>{t}</button>)}</div>
     {notice&&<p role="status" className="hy-notice">{notice}</p>}
     {capture&&<QuickActivity key={capture.existing?.id||capture.link?.key||'new'} link={capture.link} existing={capture.existing} events={events} history={combined.activities} onSave={addActivity} onCancel={()=>setCapture(null)}/>}

@@ -110,3 +110,12 @@ npm run dev
 - [x] Lien iCloud intégré par défaut au bouton d’installation ; surcharge VITE_APPLE_SYNC_SHORTCUT_URL facultative.
 - [ ] Vérifier le contenu complet du lien et tester l’installation, la question et la synchronisation sur un deuxième iPhone.
 - [ ] Distribuer un raccourci de rattrapage préconfiguré et vérifier l’automatisation sur la même version iOS.
+
+## 10. Coach hybride et personnalisation
+- [x] Accueil Aujourd’hui : salutation d’après le nom du compte, sans prénom codé en dur.
+- [x] Progression vélo du programme facultatif Hybrid 2027 (décembre à août), adaptations manuelles prioritaires et semaines spéciales conservées.
+- [ ] Profil sportif individuel : disciplines, disponibilités, niveau, objectifs, calendrier et préférence de charge ; ne pas imposer les compétitions personnelles du modèle.
+- [ ] Associer les activités importées aux séances prévues et traiter les séances manquées sans empiler les efforts.
+- [ ] Assistant par séance : explication, étapes, alternatives, réponses rapides et moteur de règles gratuit, même sans modèle IA.
+- [ ] Étudier OVH AI Endpoints (modèle gratuit si accessible et conditions vérifiées), appel serveur authentifié, quota et budget maximal, consentement et minimisation des données ; pas de clés dans le frontend ni d’accès aux données d’autres comptes.
+- [ ] Propositions de modification validées par l’utilisateur, aucune décision médicale ou intensification automatique par IA.
