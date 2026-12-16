@@ -98,5 +98,7 @@ npm run dev
 - [x] Comparaison des distances, allures moyennes et vitesse avec données disponibles ; égalités et absence de données distinctes.
 - [x] Bilan annuel : marathons, longueurs de piscine, Manche/Atlantique virtuels, tours de Terre, tonnes cumulées, jours de sport ; comparaison avec l’année précédente à période comparable.
 - [ ] Tester deux comptes réciproques, imports Apple Santé et affichage mobile ; vérifier les agrégats en production.
-- [ ] Défis personnalisés avec invitation/acceptation, échéance, objectifs communs et trophées de régularité sans pénaliser le repos.
-- [ ] Historique des duels terminés, revanche et partage volontaire de cartes de bilan annuel.
+- [x] Défis personnalisés et coopératifs, champion 30 jours, révélation 30 jours, surprise hebdomadaire, invitations et échéances communes.
+- [x] Palmarès des résultats clôturés, trophées dérivés des défis, revanche et partage volontaire du bilan annuel en texte.
+- [x] Bilan annuel enrichi : jours actifs, discipline favorite, mois le plus actif, plus longues sorties.
+- [ ] Tester le parcours complet sur deux véritables comptes ; améliorer cartes partageables en image, notifications et pagination du palmarès.

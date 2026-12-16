@@ -6,6 +6,7 @@ import type { UserProfile } from '../types';
 import { challenges, duelTotals, emptyPace, compareMetric, duelScore, formatMetric } from '../store/sportGame';
 import type { Arena, DuelTotals } from '../store/sportGame';
 import './HybridHub.css';
+import FriendChallenges from './FriendChallenges';
 type Social={user_id:string;pseudonym:string;invite_code:string};
 type Follow={follower_id:string;following_id:string};
 const arenas:Arena[]=['Tous les sports','Course','Natation','Vélo','Force'];
@@ -70,5 +71,6 @@ export default function Duel({currentUser,cloudActivities=[]}:{currentUser:UserP
  <p className="hy-game-message">{score.left+score.right+score.ties===0?'La piste est libre ! Pas encore de manche comparable.':score.left===score.right?'Match nul ! Deux athlètes, une belle équipe.':score.left>score.right?'En tête pour le moment !':'L’autre côté mène la danse !'}</p><small>1 point par manche gagnée · {score.ties} égalité(s) · {score.pending} sans résultat comparable.</small>
  {rounds.map(r=>{const {metric:m,left,right,winner}=r;const max=Math.max(left??0,right??0,1);return <article className="hy-game-round" key={m.id}><div className="hy-between"><b>{m.emoji} {m.title}</b><small>{winner==='left'?'🏅 '+currentUser.name:winner==='right'?'🏅 '+opName:winner==='tie'?'Égalité':'En attente'}</small></div><div className="hy-game-lanes"><div><small>{currentUser.name}</small><strong>{formatMetric(m,left)}</strong>{!m.lower&&left!==null&&<progress value={left} max={max}/>}</div><div><small>{opName}</small><strong>{formatMetric(m,right)}</strong>{!m.lower&&right!==null&&<progress value={right} max={max}/>}</div></div>{m.id.includes('pace')||m.id.includes('speed')?<small>Moyenne pondérée des séances avec distance et durée, pas un record ni une course identique.</small>:null}</article>;})}
  <small>Défis amicaux, calculés sur les données enregistrées. Les séances faciles et le repos restent importants ; aucune obligation de s’entraîner pour gagner.</small></>:<small>Chargement des statistiques…</small>}</section>
+ <FriendChallenges uid={uid} friends={mutual} refreshVersion={refreshVersion}/>
  </div>;
 }

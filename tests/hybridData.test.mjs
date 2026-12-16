@@ -230,3 +230,16 @@ test('annual adventures use cumulative quantities and do not invent completed tr
  const eq=Object.fromEntries(annualEquivalents(t).map(c=>[c.id,c.value]));
  assert.equal(eq.marathons,1);assert.equal(eq.channel,1);assert.equal(eq.pools,680);assert.equal(eq.earth,1);assert.equal(eq.strength,1);assert.equal(eq.time,1);assert.equal(eq.atlantic,.0068);
 });
+
+import { resultFor,trophies,canClose } from '../src/store/friendGame.ts';
+test('palmares respects participant orientation and only counts closed challenges',()=>{
+ const m={id:'a',creator_id:'one',friend_id:'two',mode:'coop',status:'finished',result:{outcome:'together'}};
+ assert.equal(resultFor(m,'two'),'together');
+ assert.equal(resultFor({...m,status:'accepted'},'two'),'pending');
+ assert.equal(resultFor({...m,result:{outcome:'creator'}},'two'),'loss');
+ assert.equal(resultFor({...m,result:{outcome:'creator'}},'one'),'win');
+ assert.equal(trophies([m],'one').find(t=>t.title==='Duo de choc').earned,true);
+ assert.equal(trophies([m],'third').some(t=>t.earned),false);
+ assert.equal(canClose({...m,status:'accepted',ends_on:'2026-12-15'},'2026-12-16'),false);
+ assert.equal(canClose({...m,status:'accepted',ends_on:'2026-12-15'},'2026-12-17'),true);
+});
