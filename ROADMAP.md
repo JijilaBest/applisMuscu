@@ -106,6 +106,7 @@ npm run dev
 ## 9. Installation Apple Santé pour les amis
 - [x] Conserver Actions et Raccourcis ; même API, clé individuelle par compte.
 - [x] Assistant de connexion en cinq étapes dans Profil, réglages techniques et import XML repliés.
-- [ ] Créer sur iPhone une copie universelle sans clé, avec question d’importation pour la clé et lien iCloud.
-- [ ] Renseigner VITE_APPLE_SYNC_SHORTCUT_URL avec le lien iCloud vérifié puis tester sur un second iPhone.
+- [x] Copie universelle préparée sur iPhone avec valeur fictive, question d’importation et lien iCloud fourni.
+- [x] Lien iCloud intégré par défaut au bouton d’installation ; surcharge VITE_APPLE_SYNC_SHORTCUT_URL facultative.
+- [ ] Vérifier le contenu complet du lien et tester l’installation, la question et la synchronisation sur un deuxième iPhone.
 - [ ] Distribuer un raccourci de rattrapage préconfiguré et vérifier l’automatisation sur la même version iOS.
