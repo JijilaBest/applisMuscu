@@ -2,6 +2,8 @@ import { useState,useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 
 const endpoint='https://vrtjjhdndamqmzjubhmo.supabase.co/functions/v1/hybrid-apple-sync';
+const shortcutURL=String(import.meta.env.VITE_APPLE_SYNC_SHORTCUT_URL||'').trim();
+const installURL=/^https:\/\/(?:www\.)?icloud\.com\/shortcuts\/[a-f0-9]{32}\/?$/i.test(shortcutURL)?shortcutURL:'';
 export default function AppleSyncKey({userId}:{userId:string}){
  const [active,setActive]=useState(false),[loaded,setLoaded]=useState(false),[busy,setBusy]=useState(false),[consent,setConsent]=useState(false),[key,setKey]=useState(''),[notice,setNotice]=useState('');
  useEffect(()=>{let mounted=true;void (async()=>{const {data,error}=await supabase.from('hybrid_apple_sync_tokens').select('created_at').eq('user_id',userId).maybeSingle();if(!mounted)return;if(error){setNotice('Impossible de vérifier la connexion. Recharger la page.');return;}setActive(!!data);setLoaded(true);})();return()=>{mounted=false;};},[userId]);
@@ -25,15 +27,21 @@ export default function AppleSyncKey({userId}:{userId:string}){
  }
  async function copy(value:string){try{await navigator.clipboard.writeText(value);setNotice('Copié.');}catch{setNotice('Copie automatique indisponible. Sélectionner le texte manuellement.');}}
  return <div className="hy-fields">
-  <h4>Synchronisation Apple Santé · Raccourcis iPhone</h4>
-  <p>{!loaded?'Vérification…':active?'Clé active':'Aucune clé active'}</p>
-  <small>Autorise uniquement l’ajout de séances au journal personnel. Les totaux sportifs peuvent être visibles par les amis réciproques si le réseau ami est activé. La fréquence cardiaque reste privée. Ne pas partager le raccourci contenant la clé.</small>
-  <label className="hy-check"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> Autoriser la synchronisation des entraînements.</label>
-  <button className="hy-button hy-primary" disabled={!loaded||busy||!consent} onClick={()=>void generate()}>{active?'Renouveler la clé':'Générer une clé de synchronisation'}</button>
-  {key&&<><label>Clé personnelle (affichée uniquement à la création)<input readOnly value={key} onFocus={e=>e.target.select()}/></label><button className="hy-button" onClick={()=>void copy(key)}>Copier la clé personnelle</button></>}
+  <div className="hy-between"><h4>Connecter Apple Santé</h4><small>{!loaded?'Vérification…':active?'Clé active':'Non configuré'}</small></div>
+  <p>Une seule configuration, puis les entraînements peuvent être envoyés automatiquement.</p>
+  <div className="hy-setup-step"><span>1</span><div className="hy-fields"><strong>Installer Actions</strong><small>Installer l’app gratuite et l’ouvrir une fois.</small><a className="hy-button" href="https://apps.apple.com/fr/app/actions/id1586435171" target="_blank" rel="noreferrer">Installer Actions</a></div></div>
+  <div className="hy-setup-step"><span>2</span><div className="hy-fields"><strong>Obtenir ma clé</strong>
+  {!active&&<><label className="hy-check"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> Autoriser l’import de mes entraînements.</label><button className="hy-button hy-primary" disabled={!loaded||busy||!consent} onClick={()=>void generate()}>Générer ma clé</button></>}
+  {active&&!key&&<small>Une clé existe déjà. Si le raccourci fonctionne, ne rien changer. Sinon, renouveler la clé dans les options avancées.</small>}
+  {key&&<><button className="hy-button hy-primary" onClick={()=>void copy(key)}>Copier ma clé</button><details><summary>Afficher la clé</summary><input aria-label="Clé personnelle" readOnly value={key} onFocus={e=>e.target.select()}/></details><small>Copier la clé avant de quitter cette page.</small></>}
+  <small>La clé est personnelle et permet d’ajouter des séances. Les totaux sportifs peuvent être partagés avec les amis réciproques si le réseau ami est activé.</small></div></div>
+  <div className="hy-setup-step"><span>3</span><div className="hy-fields"><strong>Ajouter le raccourci</strong><small>Sur l’iPhone, ouvrir le lien puis coller la clé demandée.</small>{installURL?<a className="hy-button hy-primary" href={installURL} target="_blank" rel="noreferrer">Ajouter Hybrid Athlete Sync</a>:<small>Le lien d’installation universel n’est pas encore publié. Le raccourci déjà installé reste utilisable.</small>}</div></div>
+  <div className="hy-setup-step"><span>4</span><div className="hy-fields"><strong>Autoriser et tester</strong><small>Lancer le raccourci une fois. Autoriser la lecture des entraînements dans Santé et l’envoi à Hybrid Athlete. Actualiser le journal pour vérifier la dernière séance.</small></div></div>
+  <div className="hy-setup-step"><span>5</span><div className="hy-fields"><strong>Activer l’envoi automatique</strong><small>Dans le raccourci, ajouter le déclencheur Exercice → Tous les exercices → Se termine. Activer l’automatisation.</small><details><summary>Besoin d’aide ?</summary><p>Selon la version d’iOS, le déclencheur peut aussi être dans l’onglet Automatisation. Choisir Exécuter immédiatement si proposé. Tester avec l’iPhone verrouillé après une séance.</p><a href="https://support.apple.com/fr-fr/guide/shortcuts/welcome/ios" target="_blank" rel="noreferrer">Guide Apple</a></details></div></div>
+  <details><summary>Options avancées</summary><div className="hy-fields">
+  {active&&<><label className="hy-check"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> Autoriser le renouvellement de ma clé.</label><button className="hy-button" disabled={!loaded||busy||!consent} onClick={()=>void generate()}>Renouveler la clé</button><button className="hy-link" disabled={busy} onClick={()=>void revoke()}>Révoquer la clé</button></>}
   <label>URL de réception<input readOnly value={endpoint} onFocus={e=>e.target.select()}/></label><button className="hy-button" onClick={()=>void copy(endpoint)}>Copier l’URL</button>
-  <small>Dans Raccourcis : POST, JSON, en-tête X-Hybrid-Key = clé personnelle. Initialiser le journal avant le premier envoi.</small>
-  {active&&<button className="hy-link" disabled={busy} onClick={()=>void revoke()}>Révoquer la clé</button>}
+  <small>POST · JSON · X-Hybrid-Key. Ne jamais partager un raccourci qui contient sa clé personnelle. Une clé active ne confirme pas que la synchronisation fonctionne. Le renouvellement désactive l’ancienne clé.</small></div></details>
   {notice&&<p role="status">{notice}</p>}
  </div>;
 }

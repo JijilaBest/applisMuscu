@@ -102,3 +102,10 @@ npm run dev
 - [x] Palmarès des résultats clôturés, trophées dérivés des défis, revanche et partage volontaire du bilan annuel en texte.
 - [x] Bilan annuel enrichi : jours actifs, discipline favorite, mois le plus actif, plus longues sorties.
 - [ ] Tester le parcours complet sur deux véritables comptes ; améliorer cartes partageables en image, notifications et pagination du palmarès.
+
+## 9. Installation Apple Santé pour les amis
+- [x] Conserver Actions et Raccourcis ; même API, clé individuelle par compte.
+- [x] Assistant de connexion en cinq étapes dans Profil, réglages techniques et import XML repliés.
+- [ ] Créer sur iPhone une copie universelle sans clé, avec question d’importation pour la clé et lien iCloud.
+- [ ] Renseigner VITE_APPLE_SYNC_SHORTCUT_URL avec le lien iCloud vérifié puis tester sur un second iPhone.
+- [ ] Distribuer un raccourci de rattrapage préconfiguré et vérifier l’automatisation sur la même version iOS.
