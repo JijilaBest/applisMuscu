@@ -307,3 +307,17 @@ test('report choices exclude occupied days, competitions, and past days',()=>{
  const opts=reportOptions('source','2026-12-16','2026-12-16',rows,[{id:'a',date:'2026-12-18',sport:'Vélo',minutes:20,note:''}],[{id:'r',date:'2026-12-19',title:'Course',month:'2026-12',done:false}]);
  assert.ok(opts.some(o=>o.date==='2026-12-20'));assert.ok(opts.every(o=>!['2026-12-16','2026-12-17','2026-12-18','2026-12-19'].includes(o.date)));
 });
+
+test('moving a report again keeps only the last destination and blocks undo after completion',()=>{
+ const s={id:'b1',day:2,sport:'Vélo',title:'Vélo',minutes:30},root='2026-12-14:b1';
+ const first=moveSession(emptyData(),root,s,{date:'2026-12-19',week:'2026-12-14',day:5},'2026-12-16','Facile');
+ const firstKey=first.plan[root].rescheduledTo;
+ const row=applyRescheduledSessions([s],'2026-12-14',first.plan)[0];
+ const next=moveSession(first,firstKey,row,{date:'2026-12-22',week:'2026-12-21',day:1},'2026-12-19','Facile');
+ assert.equal(next.plan[firstKey],undefined);
+ const key=next.plan[root].rescheduledTo;
+ assert.equal(applyRescheduledSessions([s],'2026-12-14',next.plan).length,0);
+ assert.equal(applyRescheduledSessions([],'2026-12-21',next.plan).length,1);
+ assert.equal(undoReport({...next,plan:{...next.plan,[key]:{...next.plan[key],status:'done'}}},root),null);
+ assert.equal(undoReport({...next,activities:[{id:'a',sport:'Vélo',date:'2026-12-22',minutes:30,note:'',planKey:key}]},root),null);
+});

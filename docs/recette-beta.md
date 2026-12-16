@@ -1,0 +1,23 @@
+# Recette bêta 0.1 — Hybrid Athlete
+Utiliser un compte de test pour les créations/suppressions. Ne pas modifier le journal réel pour la recette. Les contrôles automatiques vérifient le moteur de données et la compilation ; les scénarios d'interface ci-dessous nécessitent un navigateur ou un iPhone réel.
+
+| ID | Parcours | Résultat attendu |
+|---|---|---|
+| B01 | Inscription, confirmation, connexion, récupération du mot de passe | Accès au seul compte connecté, messages d'erreur lisibles |
+| B02 | Accueil > Planning > Objectifs > Journal > Bilan > Profil, en desktop et mobile | Largeur stable, pas de défilement horizontal, barre du bas visible, clic avatar ouvre le profil |
+| B03 | Nouveau profil : sports, jours, durée, niveau, enregistrer | Planning personnel, pas d'objectifs de compétition imposés |
+| B04 | Aujourd'hui > demander au coach, question rapide puis libre | Réponse locale basée sur la séance, aucun token ni service externe |
+| B05 | Aujourd'hui > renseigner résultats > annuler, puis enregistrer | Formulaire à la demande, annulation sans modification, activité unique et carte repliée après validation |
+| B06 | Séance prévue > Reporter > choisir date libre > confirmer | Ancienne occurrence retirée, destination à réaliser, aucune activité fictive |
+| B07 | Reporter vers semaine suivante, recharger, déplacer encore | Une seule occurrence active, mêmes durée et consignes, sauvegarde persistante |
+| B08 | Annuler le report avant réalisation | Date initiale rétablie ; aucune suppression de résultats |
+| B09 | Réaliser une séance reportée puis tenter de la reporter | Blocage ; modifier ou dissocier les résultats dans le journal |
+| B10 | Adapter la durée, enregistrer les résultats adaptés | Pas de changement de date involontaire, statut adapté seulement après réalisation ou confirmation |
+| B11 | Supprimer / dissocier une activité liée | Pas de doublon ; statut du planning redevient à renseigner, la dissociation conserve l'activité |
+| B12 | Ajouter une activité depuis +, modifier dans Journal | Durée/distance réelles, bilan actualisé, modification persistante |
+| B13 | Profil > sauvegarder, se reconnecter sur autre appareil | Même journal et historique, aucune donnée d'un autre compte |
+| B14 | Apple Santé : installation sur deuxième iPhone, clé individuelle, import, répétition, téléphone verrouillé | Activité dans le bon compte, pas de doublon, permissions et automatisation vérifiées |
+| B15 | Deux comptes de test : amis réciproques, invitation, acceptation, résultat | Duel isolé, agrégats cohérents, aucune exposition des données privées |
+| B16 | Safari iPhone : ajouter à l'écran d'accueil, ouvrir, recharger | Installation et connexion fonctionnelles sur URL HTTPS ; PWA à finaliser |
+
+Hors bêta : analyse avancée de la récupération, adaptation automatique aux compétitions, missions personnelles ; plus tard : bilan annuel en image, serveur personnel, Alexa. Aucun service IA externe requis.

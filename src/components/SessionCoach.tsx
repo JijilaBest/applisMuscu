@@ -12,7 +12,7 @@ export default function SessionCoach({session,check,advice,onRest,onShorten,acti
  const context={session,check,advice,activities,date,displayName};
  function ask(q:string,topic?:CoachTopic){const text=q.trim();if(!text)return;setMessages(old=>[...old.slice(-9),{q:text,a:localCoachReply(text,context,topic)}]);setQuestion('');}
  return <details className="hy-coach"><summary><Bot size={19} aria-hidden="true"/> Demander au coach</summary>
- <div className="hy-chat-intro"><strong>Hybrid Coach</strong><p>{displayName?.trim()?'Bonjour '+displayName.trim()+' !':'Bonjour !'} {session.sport==='Repos'?'Place à la récupération.':session.title+' · '+session.minutes+' min prévues.'} Comment puis-je aider ?</p></div>
+ <div className="hy-chat-intro"><strong>Hybrid Coach</strong><p>{displayName?.trim()?'Bonjour '+displayName.trim().replace(/^./u,c=>c.toLocaleUpperCase('fr-FR'))+' !':'Bonjour !'} {session.sport==='Repos'?'Place à la récupération.':session.title+' · '+session.minutes+' min prévues.'} Comment puis-je aider ?</p></div>
  {r==='stop'&&<p className="hy-guide">{localCoachReply('Comment faire ?',context)}</p>}
  {r==='easy'&&<p className="hy-guide">Une version facile ou du repos peut être préférable aujourd’hui.</p>}
  <div className="hy-coach-questions">{quickQuestions.map(([q,t])=><button type="button" className="hy-button" key={t} onClick={()=>ask(q,t)}>{q}</button>)}</div>

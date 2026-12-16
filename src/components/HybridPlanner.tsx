@@ -168,14 +168,14 @@ export function SessionCard({s,start,records,onRecord,onCapture,activities=[],re
    {!linked&&<button className="hy-button" onClick={()=>editing?setEditing(false):open()}>{editing?'Fermer':'Modifier les consignes / la durée'}</button>}
    {editing&&<form className="hy-fields" onSubmit={e=>{e.preventDefault();const m=Number(mins),d=km.trim()===''?undefined:Number(km);if(!title.trim()||!Number.isFinite(m)||m<0||(sport!=='Repos'&&m<=0)||(d!==undefined&&(!Number.isFinite(d)||d<0)))return;if(onRecord(k,{...record,status:sport==='Repos'?undefined:record.status,edit:{title:title.trim(),sport,day,minutes:sport==='Repos'?0:m,distanceKm:sport==='Course'||sport==='Vélo'?d:undefined,advice:advice.trim()},note:note.trim()}))setEditing(false);}}>
      <label>Intitulé<input required value={title} onChange={e=>setTitle(e.target.value)}/></label>
-     <label>Discipline<select value={sport} onChange={e=>setSport(e.target.value as Sport)}>{Object.keys(sports).map(v=><option key={v}>{v}</option>)}</select></label>
+     <label>Discipline<select disabled={!!record.rescheduledFrom||!!record.status} value={sport} onChange={e=>setSport(e.target.value as Sport)}>{Object.keys(sports).map(v=><option key={v}>{v}</option>)}</select></label>
      <small>Pour changer la date, utiliser « Reporter la séance ».</small>
      {sport!=='Repos'&&<label>Durée (min)<input required type="number" min="1" value={mins} onChange={e=>setMins(e.target.value)}/></label>}
      {(sport==='Course'||sport==='Vélo')&&<label>Distance (km)<input type="number" step="any" min="0" value={km} onChange={e=>setKm(e.target.value)}/></label>}
      <label>Contenu / consignes<textarea rows={4} value={advice} onChange={e=>setAdvice(e.target.value)}/></label>
      <label>Notes personnelles<textarea rows={2} value={note} onChange={e=>setNote(e.target.value)}/></label>
      <button className="hy-button hy-primary">Enregistrer la modification</button>
-     {record.edit&&!record.rescheduledFrom&&<button type="button" className="hy-button" onClick={()=>{onRecord(k,{...record,edit:undefined});setEditing(false);}}>Rétablir la séance proposée</button>}
+     {record.edit&&!record.rescheduledFrom&&<button type="button" className="hy-button" onClick={()=>{if(onRecord(k,{...record,edit:undefined}))setEditing(false);}}>Rétablir la séance proposée</button>}
    </form>}
  </article>;
 }
@@ -221,6 +221,6 @@ export default function HybridPlanner({records,onRecord,onCapture,activities,rep
     <section className="hy-card"><h3>{done} / {training.length} séances réalisées</h3><progress value={done} max={Math.max(1,training.length)}/><p>{training.reduce((n,s)=>n+s.minutes,0)} min indicatives · {training.filter(s=>s.sport==='Course').reduce((n,s)=>n+(s.distanceKm||0),0).toLocaleString('fr-FR',{maximumFractionDigits:2})} km de course renseignés</p></section>
     {events.filter(e=>e.date>=dateKey(start)&&e.date<=dateKey(addDays(start,6))).map(e=><section className="hy-card" key={e.id} style={{borderLeft:'4px solid #a04c83'}}><strong>★ {e.title}</strong><small>{e.date}{e.tentative?' · à confirmer':''} · {e.done?'Terminée':'Prévue'}</small><small>Prévoir une adaptation des séances autour de cette compétition.</small></section>)}
     {sessions.map(s=><SessionCard key={sessionKey(start,s.id)} s={s} start={start} records={records} onRecord={onRecord} onCapture={onCapture} activities={activities} reportChoices={reportChoices} onReport={onReport} onUndoReport={onUndoReport}/>)}
-    {Object.entries(records).filter(([k,r])=>k.startsWith(dateKey(start)+':')&&r.rescheduledTo).map(([k,r])=><div key={k} className="hy-game-round"><small>Séance déplacée vers la semaine du {r.rescheduledTo!.slice(0,10)}.</small>{onUndoReport&&!records[r.rescheduledTo!]?.status&&!activities?.some(a=>a.planKey===r.rescheduledTo)&&<button className="hy-link" onClick={()=>onUndoReport(k)}>Annuler le report</button>}</div>)}<small>Les adaptations sont enregistrées par semaine. Les modèles saisonniers restent indicatifs hors séances Kiprun fournies.</small>
+    {Object.entries(records).filter(([k,r])=>k.startsWith(dateKey(start)+':')&&r.rescheduledTo).map(([k,r])=><div key={k} className="hy-game-round"><small>Séance reportée au {fmt.format(addDays(new Date(r.rescheduledTo!.slice(0,10)+'T12:00:00'),records[r.rescheduledTo!]?.edit?.day??0))}.</small>{onUndoReport&&!records[r.rescheduledTo!]?.status&&!activities?.some(a=>a.planKey===r.rescheduledTo)&&<button className="hy-link" onClick={()=>onUndoReport(k)}>Annuler le report</button>}</div>)}<small>Les adaptations sont enregistrées par semaine. Les modèles saisonniers restent indicatifs hors séances Kiprun fournies.</small>
   </div>;
 }

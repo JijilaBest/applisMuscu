@@ -147,3 +147,5 @@ npm run dev
 - [ ] Valider les parcours réels sur Mac et iPhone : connexion, accueil, report/annulation, réalisation, journal, coach, sauvegarde, Apple Santé, duel à deux comptes, installation PWA.
 - [ ] Corriger les anomalies bloquantes avant diffusion de la bêta.
 - Hors bêta : analyse avancée de la récupération, périodisation automatique autour des compétitions, missions personnelles ; plus tard : bilan annuel en image, hébergement personnel, Alexa, Garmin/Strava. IA externe facultative, non requise.
+
+- [x] Cahier de recette bêta : docs/recette-beta.md. Les parcours manuels ne sont pas déclarés validés avant un test réel.
