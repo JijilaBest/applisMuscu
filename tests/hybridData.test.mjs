@@ -211,3 +211,22 @@ test('daily fitness records are optional, validated and preserved during activit
  assert.throws(()=>parseData({...next,fitnessChecks:[{...fitnessChecks[0],energy:6}]}));
  assert.throws(()=>parseData({...next,fitnessChecks:[{...fitnessChecks[0],sleepHours:25}]}));
 });
+
+import { duelTotals, challenges, compareMetric, duelScore, annualEquivalents } from '../src/store/sportGame.ts';
+test('duel pace uses only recorded positive distances, lower is better, missing pace is not a win',()=>{
+ const rows=[{id:'a',sport:'Course',date:'2026-12-15',minutes:30,distance:5,note:''},{id:'b',sport:'Course',date:'2026-12-15',minutes:20,distance:5,note:''},{id:'c',sport:'Course',date:'2026-12-15',minutes:90,note:''}];
+ const a=duelTotals(rows,'2026-12-01','2026-12-16');
+ const b=duelTotals([{...rows[0],minutes:40}],'2026-12-01','2026-12-16');
+ const empty=duelTotals([],'2026-12-01','2026-12-16');
+ const metric=challenges.find(m=>m.id==='run-pace');
+ assert.equal(a.runMinutes,50);assert.equal(a.runDistance,10);
+ assert.equal(compareMetric(metric,a,b).winner,'left');
+ assert.equal(compareMetric(metric,a,empty).winner,'pending');
+ assert.equal(compareMetric(metric,a,a).winner,'tie');
+ assert.deepEqual(duelScore([compareMetric(metric,a,b),compareMetric(metric,a,empty)]),{left:1,right:0,ties:0,pending:1});
+});
+test('annual adventures use cumulative quantities and do not invent completed trips',()=>{
+ const t={sessions:3,minutes:1440,runKm:42.195,bikeKm:40075-42.195,swimM:34000,strengthSessions:1,volume:1000,reps:20};
+ const eq=Object.fromEntries(annualEquivalents(t).map(c=>[c.id,c.value]));
+ assert.equal(eq.marathons,1);assert.equal(eq.channel,1);assert.equal(eq.pools,680);assert.equal(eq.earth,1);assert.equal(eq.strength,1);assert.equal(eq.time,1);assert.equal(eq.atlantic,.0068);
+});

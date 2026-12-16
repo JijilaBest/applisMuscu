@@ -1,6 +1,6 @@
 # Hybrid Athlete — Feuille de route 2027
 
-Dernière mise à jour : 15 décembre 2026.
+Dernière mise à jour : 16 décembre 2026.
 Branche de développement : `hybrid-athlete-2027`.
 
 **Légende :** ✅ développé ; 🟠 développé/configuré mais à valider en situation réelle ; ⬜ à développer.
@@ -62,7 +62,7 @@ Branche de développement : `hybrid-athlete-2027`.
 - [ ] Graphiques de forme et récupération ; tendances allure/FC à effort comparable, volume, régularité et progression.
 - [ ] Suggestions d’adaptation du planning selon sensations et charge ; jamais de diagnostic ni de modification imposée.
 
-## 6. Priorité 3 : interopérabilité sportive
+## 6. Plus tard : interopérabilité sportive (Garmin / Strava reportés, pas de matériel ni abonnement requis actuellement)
 
 - [ ] Import gratuit de fichiers exportés Strava ; étudier les conditions actuelles de l’API avant toute connexion automatique.
 - [ ] Imports FIT, GPX et TCX, compatibilité Garmin et autres appareils.
@@ -92,3 +92,11 @@ cd ~/Documents/applisMuscu
 git pull origin hybrid-athlete-2027
 npm run dev
 ```
+
+## 8. Arena des amis et bilan annuel ludique (16 décembre)
+- [x] Mini-défis par discipline, score par manche, comparaison personnelle ou amis réciproques, périodes semaine/mois/année.
+- [x] Comparaison des distances, allures moyennes et vitesse avec données disponibles ; égalités et absence de données distinctes.
+- [x] Bilan annuel : marathons, longueurs de piscine, Manche/Atlantique virtuels, tours de Terre, tonnes cumulées, jours de sport ; comparaison avec l’année précédente à période comparable.
+- [ ] Tester deux comptes réciproques, imports Apple Santé et affichage mobile ; vérifier les agrégats en production.
+- [ ] Défis personnalisés avec invitation/acceptation, échéance, objectifs communs et trophées de régularité sans pénaliser le repos.
+- [ ] Historique des duels terminés, revanche et partage volontaire de cartes de bilan annuel.

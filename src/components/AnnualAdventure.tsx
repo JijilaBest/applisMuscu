@@ -1,0 +1,12 @@
+import { annualEquivalents } from '../store/sportGame';
+import { reportComparisonRange, sportSummary } from '../store/hybridData';
+import type { Activity } from '../store/hybridData';
+const num=(v:number)=>v.toLocaleString('fr-FR',{maximumFractionDigits:2});
+export default function AnnualAdventure({activities,year}:{activities:Activity[];year:string}){
+ const now=new Date(),ranges=reportComparisonRange('year',new Date(Number(year),0,1),now);
+ const current=sportSummary(activities,ranges.current.from,ranges.current.to),previous=sportSummary(activities,ranges.previous.from,ranges.previous.to);
+ const cards=annualEquivalents(current);
+ const metrics=[['Séances',current.sessions,previous.sessions,''],['Temps de sport',current.minutes/60,previous.minutes/60,'h'],['Course',current.runKm,previous.runKm,'km'],['Vélo',current.bikeKm,previous.bikeKm,'km'],['Natation',current.swimM/1000,previous.swimM/1000,'km'],['Volume de force',current.volume,previous.volume,'kg']] as const;
+ return <><section className="hy-card hy-game"><h3>🌍 Mon année en aventures · {year}</h3><p>Des équivalences virtuelles pour donner vie aux distances et efforts cumulés.</p>{!current.sessions?<small>Pas encore d’activité sur cette période.</small>:<div className="hy-adventure-grid">{cards.filter(c=>c.original>0).map(c=><article key={c.id} className="hy-adventure-card"><span className="hy-adventure-emoji" aria-hidden="true">{c.emoji}</span><small>{c.title}</small><strong>{c.value>0&&c.value<.01?'< 0,01':num(c.value)}</strong><small>{c.description}</small>{(c.id==='earth'||c.id==='atlantic'||c.id==='channel')&&<><progress max={100} value={Math.min(100,c.value*100)}/><small>{num(c.value*100)} % d’une première traversée ou boucle</small></>}</article>)}</div>}<small>Équivalences symboliques, pas des compétitions réellement terminées. Les données manquantes ne sont pas estimées.</small></section>
+ {ranges.comparable&&<section className="hy-card"><h3>{year} face à {Number(year)-1}</h3><small>{ranges.current.from} → {ranges.current.to} comparé à {ranges.previous.from} → {ranges.previous.to}</small>{metrics.map(([label,a,b,unit])=><div key={label} className="hy-trend"><b>{label}</b><div className="hy-between"><span>{year} : {num(a)} {unit}</span><small>{Number(year)-1} : {num(b)} {unit}</small></div><div className="hy-game-lanes"><progress max={Math.max(a,b,1)} value={a}/><progress max={Math.max(a,b,1)} value={b}/></div><small>{b>0?(a>=b?'+':'')+Math.round((a-b)/b*100)+' %':a>0?'Pas de référence précédente':'Aucune donnée'}</small></div>)}</section>}</>;
+}
