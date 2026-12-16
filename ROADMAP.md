@@ -127,4 +127,6 @@ npm run dev
 - [x] Passeport sportif annuel et badges de progression.
 - [x] Code agent conversationnel OVH, consentement, modèle fixe, quota et mode dégradé ; activation conditionnée à un token serveur et vérification des coûts.
 - [x] Code d'archivage des 10 dernières révisions et export privé dans le profil.
-- [ ] Valider les nouveaux parcours sur iPhone, affiner la périodisation selon les objectifs et événements, permettre report sans surcharge et sauvegarde indépendante chiffrée hors Supabase.
+- [x] Option d’association automatique prudente sur les 7 derniers jours, dissociation sans suppression, actualisation périodique lorsque l’app est ouverte ; les activités très différentes restent à confirmer.
+- [x] Déroulé indicatif de la séance et proposition de version facile plus courte à confirmer ; les séances non réalisées ne sont pas cumulées automatiquement.
+- [ ] Valider les nouveaux parcours sur iPhone, affiner la périodisation selon les objectifs et événements, report sur un jour compatible et sauvegarde indépendante chiffrée hors Supabase.

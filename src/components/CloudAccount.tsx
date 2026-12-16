@@ -9,7 +9,9 @@ import Duel from './Duel';
 import ActivityConnections from './ActivityConnections';
 import AthleteSetup from './AthleteSetup';
 import BackupHistory from './BackupHistory';
-import { legacyPlan } from './HybridPlanner';
+import { legacyPlan,monday,plannedSessions,sessionKey,addDays } from './HybridPlanner';
+import { suggestLink,canAutoLink,attachActivity } from '../store/coach';
+import { localDate } from '../store/hybridData';
 import './HybridHub.css';
 
 function exportCopy(data:HybridData,label:string){
@@ -31,6 +33,18 @@ export default function CloudAccount({user,onLogout}:{user:User;onLogout:()=>Pro
  const [choices]=useState(legacyChoices);
  const initialized=useRef(false);
  useEffect(()=>{if(sync.status==='ready'&&sync.revision===0&&!sync.hasPending&&!initialized.current){initialized.current=true;sync.save(emptyData());}},[sync.status,sync.revision,sync.hasPending,sync.save]);
+ useEffect(()=>{
+  if(sync.status!=='ready'||sync.hasPending||!sync.data.autoLinkApple)return;
+  const now=new Date(),date=localDate(now),start=addDays(now,-7);let next=sync.data;
+  for(let w=monday(start);localDate(w)<=date;w=addDays(w,7)){
+   const records=next.plan??{},sessions=plannedSessions(w,records,next.competitionPreset===1,next.athleteProfiles);
+   for(const s of sessions){const d=localDate(addDays(w,s.day));if(d<localDate(start)||d>date)continue;
+    const c=suggestLink(next.activities,next.plan??{},s,sessionKey(w,s.id),d,sessions);if(!c)continue;
+    const a=next.activities.find(a=>a.id===c.id);if(a&&canAutoLink(a,s,c,next.plan??{}))next=attachActivity(next,c);
+   }
+  }
+  if(next!==sync.data)sync.save(next);
+ },[sync.data,sync.status,sync.hasPending,sync.save]);
  const profile={id:user.id,name:typeof user.user_metadata?.display_name==='string'&&user.user_metadata.display_name.trim()?user.user_metadata.display_name.slice(0,60):'Athlète',joinedDate:user.created_at.slice(0,10),workoutsCompleted:sync.data.activities.length};
  function navigate(t:string){setTab(t);if(t==='hybrid'||t==='new-session')setNav(n=>n+1);window.scrollTo({top:0,behavior:'instant'});}
  async function logout(){if(sync.hasPending&&!window.confirm('Des modifications ne sont pas encore synchronisées. Elles restent en attente sur cet appareil. Se déconnecter ?'))return;setBusy(true);try{await onLogout();}catch{setNotice('Déconnexion non confirmée. Réessayer.');}finally{setBusy(false);}}
@@ -45,6 +59,6 @@ export default function CloudAccount({user,onLogout}:{user:User;onLogout:()=>Pro
 
  :<>{(tab==='hybrid'||tab==='new-session')&&<HybridHub key={user.id+':'+nav+':'+tab} userId={user.id} displayName={profile.name==='Athlète'?undefined:profile.name} initialTab={tab==='new-session'?'Journal':'Aujourd’hui'} cloud={{data:sync.data,save:sync.save}}/>}
  {tab==='duel'&&<Duel currentUser={profile} cloudActivities={sync.data.activities}/>}
- {tab==='profile'&&<><AthleteSetup data={sync.data} save={sync.save}/><ActivityConnections data={sync.data} save={sync.save} userId={user.id}/><section className="hy-card"><h3>Compte personnel</h3><p>{user.email}</p><small>{sync.data.activities.length} activités enregistrées</small><div className="hy-between"><small>{sync.status==='ready'&&sync.revision>0?'Données à jour':sync.status==='saving'?'Enregistrement…':'Synchronisation à vérifier'}</small><button className="hy-link" disabled={sync.status==='saving'} onClick={sync.retry}>Actualiser</button></div><details className="hy-private-tools"><summary>Sauvegarde et récupération</summary><div className="hy-fields"><button className="hy-button" onClick={()=>exportCopy(sync.data,'sauvegarde')}>Exporter une sauvegarde</button><BackupHistory uid={user.id}/><label>Restaurer une sauvegarde JSON<input type="file" accept=".json,application/json" onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void importFile(file);}}/></label>{choices.length>0&&<><label>Récupérer un ancien profil<select value={choice} onChange={e=>setChoice(e.target.value)}><option value="">Sélectionner un profil</option>{choices.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}</select></label><button className="hy-button" disabled={!choice} onClick={migrate}>Restaurer les données sélectionnées</button></>}<small>Une restauration remplace les données actuelles. Exporter une copie avant de continuer.</small></div></details><button className="hy-button" onClick={()=>void logout()} disabled={busy}>Se déconnecter</button><small>Mesures personnelles privées · partage des totaux sportifs uniquement avec les amis réciproques.</small></section></>}</>}
+ {tab==='profile'&&<><AthleteSetup data={sync.data} save={sync.save}/><ActivityConnections data={sync.data} save={sync.save} userId={user.id}/><section className="hy-card"><h3>Mon coach automatique</h3><label className="hy-check"><input type="checkbox" checked={!!sync.data.autoLinkApple} onChange={e=>sync.save({...sync.data,autoLinkApple:e.target.checked})}/> Associer automatiquement les entraînements Apple Santé évidents au planning</label><small>Sur les 7 derniers jours, seulement si le jour, le sport et les mesures correspondent sans ambiguïté. Les séances différentes nécessitent une confirmation. Une association peut être annulée dans le journal.</small></section><section className="hy-card"><h3>Compte personnel</h3><p>{user.email}</p><small>{sync.data.activities.length} activités enregistrées</small><div className="hy-between"><small>{sync.status==='ready'&&sync.revision>0?'Données à jour':sync.status==='saving'?'Enregistrement…':'Synchronisation à vérifier'}</small><button className="hy-link" disabled={sync.status==='saving'} onClick={sync.retry}>Actualiser</button></div><details className="hy-private-tools"><summary>Sauvegarde et récupération</summary><div className="hy-fields"><button className="hy-button" onClick={()=>exportCopy(sync.data,'sauvegarde')}>Exporter une sauvegarde</button><BackupHistory uid={user.id}/><label>Restaurer une sauvegarde JSON<input type="file" accept=".json,application/json" onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void importFile(file);}}/></label>{choices.length>0&&<><label>Récupérer un ancien profil<select value={choice} onChange={e=>setChoice(e.target.value)}><option value="">Sélectionner un profil</option>{choices.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}</select></label><button className="hy-button" disabled={!choice} onClick={migrate}>Restaurer les données sélectionnées</button></>}<small>Une restauration remplace les données actuelles. Exporter une copie avant de continuer.</small></div></details><button className="hy-button" onClick={()=>void logout()} disabled={busy}>Se déconnecter</button><small>Mesures personnelles privées · partage des totaux sportifs uniquement avec les amis réciproques.</small></section></>}</>}
  </div></Layout>;
 }

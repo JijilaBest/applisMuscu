@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { SPORTS, localDate, sportSummary, reportRange, shiftReportPeriod, reportComparisonRange, reportActivities, formatRunTime, runningRecords, calorieSummary } from '../store/hybridData';
-import type { Activity, Event, Goal, Measurement, PlanRecords, ReportPeriod } from '../store/hybridData';
+import type { Activity, AthleteProfile, Event, Goal, Measurement, PlanRecords, ReportPeriod } from '../store/hybridData';
 import StrengthReport from './StrengthReport';
 import BodyWeightCard from './BodyWeightCard';
 import type { BodyWeightProps } from './BodyWeightCard';
@@ -11,9 +11,9 @@ const colors={Course:'#15803d',Force:'#9333ea',Vélo:'#2563eb',Natation:'#0891b2
 const number=(n:number)=>n.toLocaleString('fr-FR',{maximumFractionDigits:1});
 const duration=(m:number)=>{const t=Math.round(m);return Math.floor(t/60)+' h '+String(t%60).padStart(2,'0')+' min';};
 const shortDate=(d:Date)=>d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
-type Props={period:Extract<ReportPeriod,'week'|'month'>;activities:Activity[];events:Event[];goals:Goal[];measurements:Measurement[];records:PlanRecords;program2027:boolean;onWeek:(d:Date)=>void;bodyWeight:BodyWeightProps};
+type Props={period:Extract<ReportPeriod,'week'|'month'>;activities:Activity[];events:Event[];goals:Goal[];measurements:Measurement[];records:PlanRecords;program2027:boolean;profiles?:AthleteProfile[];onWeek:(d:Date)=>void;bodyWeight:BodyWeightProps};
 
-export default function PeriodReport({period,activities,events,goals,measurements,records,program2027,onWeek,bodyWeight}:Props){
+export default function PeriodReport({period,activities,events,goals,measurements,records,program2027,profiles,onWeek,bodyWeight}:Props){
  const [anchor,setAnchor]=useState(()=>new Date());
  const today=new Date(),date=localDate(today),range=reportRange(period,anchor),comparison=reportComparisonRange(period,anchor,today);
  const rows=reportActivities(activities,range.from,comparison.current.to);
@@ -24,7 +24,7 @@ export default function PeriodReport({period,activities,events,goals,measurement
  const future=range.from>date;
  const planned:{key:string;date:string;title:string;status?:'done'|'adapted'|'missed';minutes:number}[]=[];
  for(let week=monday(range.start);week<=range.end;week=addDays(week,7)){
-   for(const s of plannedSessions(week,records,program2027)){
+   for(const s of plannedSessions(week,records,program2027,profiles)){
      const day=localDate(addDays(week,s.day)),key=sessionKey(week,s.id);
      if(day<range.from||day>range.to||s.sport==='Repos')continue;
      planned.push({key,date:day,title:s.title,status:records[key]?.status,minutes:s.minutes});

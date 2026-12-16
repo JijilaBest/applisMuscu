@@ -19,13 +19,34 @@ export function personalSessions(p:AthleteProfile,week:string):CoachSession[]{
 export type LinkCandidate={id:string;key:string;adapted:boolean};
 export function suggestLink(activities:Activity[],records:PlanRecords,s:CoachSession,key:string,date:string,all:CoachSession[]):LinkCandidate|null{
  if(s.sport==='Repos'||records[key]?.status==='missed'||activities.some(a=>a.planKey===key)||all.filter(x=>x.sport===s.sport&&x.day===s.day).length!==1)return null;
- const candidates=activities.filter(a=>a.id.startsWith('apple-health:')&&!a.planKey&&a.date===date&&a.sport===s.sport);
+ const candidates=activities.filter(a=>a.id.startsWith('apple-health:')&&!a.planKey&&!a.ignorePlanLink&&a.date===date&&a.sport===s.sport);
  if(candidates.length!==1)return null;
  const a=candidates[0];return {id:a.id,key,adapted:Math.abs(a.minutes-s.minutes)>Math.max(5,s.minutes*.2)};
 }
 export function attachActivity(data:HybridData,c:LinkCandidate):HybridData{
  if(data.activities.some(a=>a.planKey===c.key)||!data.activities.some(a=>a.id===c.id&&!a.planKey))return data;
  return {...data,activities:data.activities.map(a=>a.id===c.id?{...a,planKey:c.key,adapted:c.adapted}:a),plan:{...data.plan,[c.key]:{...data.plan?.[c.key],status:c.adapted?'adapted':'done'}}};
+}
+export function canAutoLink(a:Activity,s:CoachSession,c:LinkCandidate,records:PlanRecords){
+ if(c.adapted||records[c.key]?.status==='adapted'||records[c.key]?.edit)return false;
+ if(s.distanceKm!==undefined){
+  const expected=s.sport==='Natation'?s.distanceKm*1000:s.distanceKm;
+  if(a.distance===undefined||Math.abs(a.distance-expected)>Math.max(.05,expected*.15))return false;
+ }
+ return true;
+}
+export function detachActivity(data:HybridData,id:string):HybridData{
+ const a=data.activities.find(x=>x.id===id);if(!a?.planKey)return data;
+ const key=a.planKey,plan={...data.plan};
+ if(!data.activities.some(x=>x.id!==id&&x.planKey===key))plan[key]={...plan[key],status:undefined};
+ return {...data,plan,activities:data.activities.map(x=>x.id===id?{...x,planKey:undefined,adapted:undefined,ignorePlanLink:true}:x)};
+}
+export function sessionSteps(s:CoachSession){
+ if(s.sport==='Repos'||s.minutes<=0)return [];
+ if(s.sport==='Course'&&/semi-marathon|compétition|test vma/i.test(s.title))return [{title:'Épreuve ou test prévu',minutes:s.minutes,text:'Durée indicative, consignes du plan et de l’organisateur. Aucun chrono supplémentaire imposé.'}];
+ const warm=Math.min(10,Math.floor(s.minutes/4)),cool=Math.min(5,Math.floor(s.minutes/5)),main=s.minutes-warm-cool;
+ const text=s.sport==='Course'?/endurance|footing|facile/i.test(s.title)?'Courir à une intensité conversationnelle.':'Suivre les blocs exacts de la séance prévue, récupérations comprises. Les durées de blocs restent indicatives si le plan n’en précise pas le détail.':s.sport==='Vélo'?'Pédaler facilement, sans cible de vitesse.':s.sport==='Natation'?'Travailler la technique et la respiration avec le maître-nageur. Faire des pauses si nécessaire.':'Exécuter les exercices du plan avec une technique propre et des charges maîtrisées.';
+ return [{title:'Mise en route',minutes:warm,text:s.sport==='Natation'?'Entrer progressivement dans l’effort en bassin surveillé.':'Commencer progressivement.'},{title:'Corps de séance',minutes:main,text},{title:'Retour au calme',minutes:cool,text:'Réduire progressivement l’intensité.'}];
 }
 export function recovery(check?:FitnessCheck){
  if(!check)return 'unknown';

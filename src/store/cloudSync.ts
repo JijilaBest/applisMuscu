@@ -71,7 +71,8 @@ export function useCloudSync(uid:string){
   void load();
   const refresh=()=>{if(!running.current){if(pending.current){if(current.current.status!=='conflict')void flush();}else void load();}};
   window.addEventListener('focus',refresh);window.addEventListener('online',refresh);
-  return()=>{alive.current=false;window.removeEventListener('focus',refresh);window.removeEventListener('online',refresh);};
+  const timer=window.setInterval(()=>{if(document.visibilityState==='visible'&&!pending.current&&!running.current)void load();},60000);
+  return()=>{alive.current=false;window.clearInterval(timer);window.removeEventListener('focus',refresh);window.removeEventListener('online',refresh);};
  },[key,load,flush,set]);
  const save=(data:HybridData)=>{
   if(['loading','error','conflict'].includes(current.current.status))return false;
