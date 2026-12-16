@@ -261,3 +261,11 @@ test('Apple linking is conservative and never creates a second activity',()=>{co
 
 import { canAutoLink,detachActivity,sessionSteps } from '../src/store/coach.ts';
 test('automatic association refuses different distance and duration; detach keeps activity',()=>{const s={id:'b1',day:2,sport:'Vélo',title:'Vélo',minutes:25,distanceKm:10};const a={id:'apple-health:Vélo:1:2:uuid',sport:'Vélo',date:'2026-12-16',minutes:25,distance:20,note:''};const c=suggestLink([a],{},s,'2026-12-14:b1',a.date,[s]);assert.equal(canAutoLink(a,s,c,{}),false);const d=detachActivity(attachActivity({...emptyData(),activities:[a]},c),a.id);assert.equal(d.activities.length,1);assert.equal(d.activities[0].planKey,undefined);assert.equal(d.activities[0].ignorePlanLink,true);assert.equal(suggestLink(d.activities,{},s,c.key,a.date,[s]),null);assert.equal(sessionSteps(s).reduce((n,x)=>n+x.minutes,0),25);});
+
+import { recentSportReference } from '../src/store/coach.ts';
+test('coach personal reference uses recorded past workouts without a speed target',()=>{
+ const rows=[{id:'a',sport:'Vélo',date:'2026-12-16',minutes:50,distance:20,note:''},{id:'b',sport:'Vélo',date:'2026-12-17',minutes:30,distance:15,note:''}];
+ assert.equal(recentSportReference(rows,'Vélo','2026-12-16').bikeSpeed,24);
+ assert.equal(recentSportReference(rows,'Course','2026-12-16'),null);
+ assert.equal(recentSportReference(rows,'Vélo','2026-12-15'),null);
+});

@@ -72,3 +72,12 @@ export function passport(activities:Activity[],year:string){
  const pulls=Math.max(0,...rows.map(a=>a.pullups??0));
  return [{emoji:'🏃',title:'Premier 10 km',value:max('Course'),target:10,unit:'km'},{emoji:'🚴',title:'Cap 20 km à vélo',value:max('Vélo'),target:20,unit:'km'},{emoji:'🚲',title:'Exploration 50 km',value:max('Vélo'),target:50,unit:'km'},{emoji:'🐬',title:'Kilomètre aquatique',value:sum('Natation'),target:1000,unit:'m cumulés'},{emoji:'💪',title:'5 tractions strictes',value:pulls,target:5,unit:'rép.'},{emoji:'🌍',title:'Explorateur multisport',value:disciplines,target:4,unit:'disciplines'},{emoji:'⭐',title:'Régularité',value:days,target:20,unit:'jours actifs'},{emoji:'🏅',title:'Semi-distance',value:max('Course'),target:21.0975,unit:'km'}];
 }
+
+/** Measured personal reference, not a prescribed speed or automatic progression. */
+export function recentSportReference(activities:Activity[],sport:CoachSession['sport'],date:string){
+ if(sport==='Repos')return null;
+ const rows=activities.filter(a=>a.sport===sport&&a.date<=date&&Number.isFinite(a.minutes)&&a.minutes>0).sort((a,b)=>b.date.localeCompare(a.date));
+ const a=rows[0];if(!a)return null;
+ const distance=typeof a.distance==='number'&&Number.isFinite(a.distance)&&a.distance>0?a.distance:undefined;
+ return {date:a.date,minutes:a.minutes,distance,unit:sport==='Natation'?'m':'km',bikeSpeed:sport==='Vélo'&&distance!==undefined?distance*60/a.minutes:undefined};
+}

@@ -130,3 +130,6 @@ npm run dev
 - [x] Option d’association automatique prudente sur les 7 derniers jours, dissociation sans suppression, actualisation périodique lorsque l’app est ouverte ; les activités très différentes restent à confirmer.
 - [x] Déroulé indicatif de la séance et proposition de version facile plus courte à confirmer ; les séances non réalisées ne sont pas cumulées automatiquement.
 - [ ] Valider les nouveaux parcours sur iPhone, affiner la périodisation selon les objectifs et événements, report sur un jour compatible et sauvegarde indépendante chiffrée hors Supabase.
+
+- [x] Coach : affiche le dernier repère réel de la discipline (durée, distance, vitesse vélo), sans objectif de dépassement automatique.
+- [ ] Vérifier la sortie vélo déclarée du 16 décembre (20 km / 50 min) après synchronisation ; ne pas créer de doublon.
