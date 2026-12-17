@@ -21,9 +21,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab, curr
       {/* En-tête */}
       <header className="glass-card hy-app-header" style={{ borderRadius: 0, borderTop: 0, borderLeft: 0, borderRight: 0, padding: '1rem', position: 'sticky', top: 0, zIndex: 10, boxShadow: '0 4px 0px #FFC0CB' }}>
         <div className="container flex items-center justify-between">
-          <h1 className="text-gradient" style={{ fontSize: '1.8rem' }}>
-            Hybrid Athlete
-          </h1>
+          <button onClick={()=>navigate("hybrid")} aria-label="Hybrid Athlete — Accueil" style={{display:"flex",alignItems:"center",gap:10,background:"none",border:0,padding:0,cursor:"pointer"}}><img src="/hybrid-glam.svg" alt="" width={58} height={58} style={{borderRadius:12,objectFit:"contain"}}/><span style={{fontWeight:800,fontStyle:"italic",fontSize:"clamp(1rem, 4vw, 1.65rem)",color:"#b80062"}}>Hybrid Athlete</span></button>
           <button onClick={()=>navigate('profile')} className="flex items-center gap-2" style={{ background: 'none', border: 'none', cursor: 'pointer' }} title="Ouvrir mon profil">
             <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 500 }}>{currentUser.name.split(' ')[0]}</span>
             <div style={{
