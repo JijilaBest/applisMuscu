@@ -32,3 +32,6 @@ Le raccourci d’écran d’accueil fonctionne en ligne ; pas de service worker 
 
 | B22 | Marquer une séance comme réalisée sans résultats, revenir le lendemain | Elle apparaît dans Résultats à compléter ; saisir la durée et les séries ou associer un import existant |
 | B23 | Ouvrir une séance passée ou future dans Planning, puis consulter le coach | Le coach répond, sans modifier la séance depuis ce mode de consultation |
+
+| B24 | Aujourd’hui > choisir une ville > afficher météo > recharger > changer/retirer la ville | Température, ressenti, pluie, vent et coucher du soleil ; choix conservé localement, pas de géolocalisation automatique, planning accessible même en cas d’erreur réseau |
+| B25 | Enregistrer une séance de musculation avec durée seulement | Activité enregistrée ; aucune charge ni série fictive ajoutée |

@@ -35,7 +35,7 @@ export default function StrengthEntry({groups,setGroups,history,date}:{groups:Dr
  const update=(id:string,fn:(g:Draft)=>Draft)=>setGroups(old=>old.map(g=>g.id===id?fn(g):g));
  const result=collectStrength(groups);
  const volume=result.sets.reduce((n,s)=>n+strengthVolume(s),0);
- return <section className="hy-strength-entry"><h3>Exercices et séries</h3><p>Les séries proposées sont des repères. Seules les séries effectivement renseignées seront enregistrées.</p>
+ return <section className="hy-strength-entry"><h3>Exercices et séries</h3><p>Les séries sont facultatives. La durée réelle suffit pour enregistrer la séance. Seules les séries effectivement renseignées alimentent le volume et les statistiques par exercice.</p>
  {groups.map(g=>{const key=strengthExerciseKey({exercise:g.exercise,variant:g.variant,mode:g.mode,reps:0,weight:0});const previous=history.filter(a=>a.sport==='Force'&&a.date<date&&(a.strengthSets||[]).some(s=>strengthExerciseKey(s)===key)).sort((a,b)=>b.date.localeCompare(a.date))[0];const last=previous?.strengthSets?.filter(s=>strengthExerciseKey(s)===key);
  return <article className="hy-exercise-entry" key={g.id}><div className="hy-between"><strong>{g.exercise||'Nouvel exercice'}</strong><small>{g.muscle}</small></div>{g.target&&<small>Prévu : {g.target} par série · {g.sets.length} ligne(s)</small>}
  {last?.length&&<small>Dernière séance ({previous.date}) : {last.map(s=>g.mode==='timed'?(s.seconds||0)+' s':s.reps+' rép.'+(g.mode==='external'?' × '+s.weight+' kg':g.mode==='assisted'?' / '+(s.assistance??0)+' kg assistés':'')).join(' · ')}</small>}

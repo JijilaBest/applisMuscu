@@ -160,3 +160,6 @@ npm run dev
 - [x] Coach disponible dans Planning et dans les détails des séances réalisées, sans actions de modification automatique sur les séances terminées.
 - [x] Résultats manquants de la semaine affichés dans Aujourd’hui, même si le statut est réalisé ou adapté ; association des imports existants accessible.
 - [ ] Valider sur iPhone et Mac, sans modifier ni inventer les performances du compte personnel.
+
+- [x] Météo compacte dans Aujourd’hui : ville volontairement choisie par appareil, Open-Meteo sans clé pour usage non commercial, aucun effet sur le planning, aucune transmission du journal sportif.
+- [ ] Valider la recherche de ville, l’actualisation, la météo en mode app web et le comportement sans réseau sur iPhone.

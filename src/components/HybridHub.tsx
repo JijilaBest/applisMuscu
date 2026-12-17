@@ -8,6 +8,7 @@ import type { Activity, Event, Goal, HybridData, Sport, Measurement, PlanRecord,
 import type { WorkoutSession } from '../types';
 import QuickActivity from './QuickActivity';
 import SessionCoach from './SessionCoach';
+import TodayWeather from './TodayWeather';
 import { reportOptions,moveSession,undoReport } from '../store/reschedule';
 import type { ReportOption,DatedSession } from '../store/reschedule';
 import AthletePassport from './AthletePassport';
@@ -183,6 +184,7 @@ export default function HybridHub({userId,displayName,history=[],initialTab='Auj
     {notice&&<p role="status" className="hy-notice">{notice}</p>}
     {capture&&<QuickActivity key={capture.existing?.id||capture.link?.key||'new'} link={capture.link} existing={capture.existing} events={events} history={combined.activities} onSave={addActivity} onCancel={()=>setCapture(null)}/>}
     {tab==='Aujourd’hui'&&<>
+      <TodayWeather key={userId} userId={userId}/>
       <section className="hy-card"><small>{today.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</small><h3>Séances du jour</h3><FitnessCheckIn key={date} date={date} entries={data.fitnessChecks??[]} onSave={entry=>save({...data,fitnessChecks:[...(data.fitnessChecks??[]).filter(x=>x.date!==entry.date),entry]})}/>{planned.length?planned.map(s=>{
         const k=sessionKey(monday(today),s.id),a=data.activities.find(x=>x.planKey===k),status=records[k]?.status;
         const candidate=suggestLink(data.activities,records,s,k,date,weekSessions);

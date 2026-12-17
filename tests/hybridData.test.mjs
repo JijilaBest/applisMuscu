@@ -331,3 +331,10 @@ test('completed workouts without recorded results stay visible until linked',()=
  assert.equal(needsResults(s,key,{},[]),false);
  assert.equal(needsResults(s,key,{[key]:{status:'done'}},[{id:'x',date:'2026-12-14',sport:'Force',minutes:40,note:'',planKey:key}]),false);
 });
+
+import {validPlace,weatherLabel,parseWeather,forecastURL} from '../src/store/weather.ts';
+test('weather validates city and forecast without inventing rain probability',()=>{
+ const p={name:'Tours',latitude:47.39,longitude:.69};assert.equal(validPlace(p),true);assert.equal(validPlace({...p,latitude:999}),false);assert.match(forecastURL(p),/forecast_days=1/);assert.equal(weatherLabel(95),'Orages');
+ const raw={current:{temperature_2m:8,apparent_temperature:5,wind_speed_10m:14,weather_code:3,time:'2026-12-17T15:00'},daily:{time:['2026-12-17'],temperature_2m_min:[3],temperature_2m_max:[10],precipitation_probability_max:[null],sunset:['2026-12-17T17:10']}};
+ assert.equal(parseWeather(raw).rain,null);assert.equal(parseWeather(raw).sunset,'17:10');assert.throws(()=>parseWeather({}));
+});
