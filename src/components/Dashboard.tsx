@@ -4,6 +4,8 @@ import { Activity, Flame } from 'lucide-react';
 import type { UserProfile } from '../types';
 import type { AppUser } from '../store/useStore';
 import Calendar from './Calendar';
+import { readData } from '../store/hybridData';
+import type { WorkoutSession } from '../types';
 
 interface DashboardProps {
   currentUser: UserProfile;
@@ -15,7 +17,11 @@ const Dashboard: React.FC<DashboardProps> = ({ currentUser, appUser }) => {
   const [showCalendar, setShowCalendar] = useState(false);
 
   // Use history from appUser (store) or fallback to empty
-  const history = appUser?.history || [];
+  const history = useMemo(()=>{
+    let additional:WorkoutSession[]=[];
+    try{additional=readData('hybrid-data-v1:'+currentUser.id).activities.filter(a=>a.sport==='Force').map(a=>({id:'hybrid-'+a.id,date:a.date,name:a.note||'Force · Hybrid',durationMinutes:a.minutes,exercises:(a.strengthSets||[]).map((s,i)=>({id:a.id+'-'+i,exercise:{id:'hybrid-'+s.exercise,name:s.exercise,muscle:'Tout le corps',category:'Haut du Corps'},validated:true,sets:[{id:a.id+'-set-'+i,reps:s.reps,weight:s.weight,completed:true}]}))}));}catch{/* local storage unavailable */}
+    return [...(appUser?.history||[]),...additional].sort((a,b)=>b.date.localeCompare(a.date));
+  },[appUser?.history,currentUser.id]);
 
   const chartData = useMemo(() => {
     return history.map(session => {
@@ -62,7 +68,7 @@ const Dashboard: React.FC<DashboardProps> = ({ currentUser, appUser }) => {
         >
           <Flame color={userColor} size={24} />
           <div className="flex-col">
-            <span style={{ fontSize: '1.2rem', fontWeight: 700, lineHeight: 1, fontFamily: 'var(--font-heading)' }}>{history.length}</span>
+            <span style={{ fontSize: '1.2rem', fontWeight: 700, lineHeight: 1, fontFamily: 'var(--font-heading)' }}>{history.filter(h=>h.date.slice(0,7)===new Date().toISOString().slice(0,7)).length}</span>
             <span style={{ fontSize: '0.6rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Ce Mois</span>
           </div>
         </div>
@@ -82,7 +88,7 @@ const Dashboard: React.FC<DashboardProps> = ({ currentUser, appUser }) => {
             <Activity size={16} /> <span style={{ fontSize: '0.8rem' }}>Séances</span>
           </div>
           <div style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-main)' }}>
-            {currentUser.workoutsCompleted}
+            {history.length}
           </div>
         </div>
       </div>

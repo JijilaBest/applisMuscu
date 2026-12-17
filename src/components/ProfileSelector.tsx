@@ -7,27 +7,39 @@ interface ProfileSelectorProps {
   users: AppUser[];
   onSelect: (profile: UserProfile) => void;
   onConfirmPin: (profile: UserProfile) => void;
-  onAddUser: (name: string) => void;
+  onAddUser: (name: string) => Promise<void>;
+  onAddLocalUser: (name: string) => void;
+  loading: boolean;
+  connectionError: string;
   onDeleteUser: (userId: string) => void;
 }
 
-const ProfileSelector: React.FC<ProfileSelectorProps> = ({ users, onSelect, onAddUser, onDeleteUser, onConfirmPin }) => {
+const ProfileSelector: React.FC<ProfileSelectorProps> = ({ users, onSelect, onAddUser, onDeleteUser, onConfirmPin, onAddLocalUser, loading, connectionError }) => {
   const [showForm, setShowForm] = useState(false);
   const [newName, setNewName] = useState('');
   const [pinTarget, setPinTarget] = useState<AppUser | null>(null);
   const [pinBuffer, setPinBuffer] = useState('');
   const [pinError, setPinError] = useState(false);
 
-  const handleAdd = () => {
-    if (newName.trim() === '') return;
-    onAddUser(newName.trim());
-    setNewName('');
-    setShowForm(false);
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState('');
+  const handleAdd = async (local = false) => {
+    if (!newName.trim() || creating) return;
+    setCreating(true);
+    setCreateError('');
+    try {
+      if (local) onAddLocalUser(newName.trim());
+      else await onAddUser(newName.trim());
+      setNewName('');
+      setShowForm(false);
+    } catch (error) {
+      setCreateError(error instanceof Error ? error.message : 'Création impossible. Essaie un profil local.');
+    } finally { setCreating(false); }
   };
 
   const handleDelete = (e: React.MouseEvent, user: AppUser) => {
     e.stopPropagation();
-    if (window.confirm(`Es-tu sûr de vouloir supprimer le profil de ${user.profile.name} ? Toutes ses données seront perdues.`)) {
+    if (window.confirm(`Confirmer la suppression du profil de ${user.profile.name} ? Toutes ses données seront perdues.`)) {
       onDeleteUser(user.profile.id);
     }
   };
@@ -75,7 +87,7 @@ const ProfileSelector: React.FC<ProfileSelectorProps> = ({ users, onSelect, onAd
               {pinTarget.profile.name.charAt(0).toUpperCase()}
             </div>
             <h2 style={{ fontSize: '1.2rem', fontWeight: 700 }}>Salut {pinTarget.profile.name} !</h2>
-            <p className="text-muted" style={{ fontSize: '0.9rem' }}>Saisis ton code PIN</p>
+            <p className="text-muted" style={{ fontSize: '0.9rem' }}>Saisir le code PIN</p>
           </div>
 
           <div className="flex gap-3 justify-center">
@@ -132,11 +144,13 @@ const ProfileSelector: React.FC<ProfileSelectorProps> = ({ users, onSelect, onAd
       padding: '2rem',
       gap: '2rem',
     }}>
-      <h1 className="text-gradient" style={{ fontSize: '3rem', textAlign: 'center' }}>Baddys</h1>
+      <h1 className="text-gradient" style={{ fontSize: '3rem', textAlign: 'center' }}>Hybrid Athlete</h1>
       <p style={{ color: 'var(--text-muted)', fontSize: '1rem', textAlign: 'center', maxWidth: '300px' }}>
-        Qui est-ce ? Choisis ton profil pour commencer 💪
+        Sélectionner un profil pour commencer
       </p>
 
+      {loading && <p role="status">Chargement des profils distants…</p>}
+      {connectionError && <p role="status" style={{maxWidth:350,textAlign:'center'}}>{connectionError}</p>}
       <div className="flex gap-6" style={{ flexWrap: 'wrap', justifyContent: 'center', maxWidth: '600px' }}>
         {users.map((user) => (
           <button
@@ -196,7 +210,7 @@ const ProfileSelector: React.FC<ProfileSelectorProps> = ({ users, onSelect, onAd
               {user.profile.name.charAt(0).toUpperCase()}
             </div>
             <div style={{ fontWeight: 700, fontSize: '1.2rem', color: 'var(--text-main)' }}>
-              {user.profile.name}
+              {user.profile.name}{user.profile.id.startsWith('local-') ? ' · Local' : ''}
             </div>
             <div className="text-muted" style={{ fontSize: '0.8rem' }}>
               {user.profile.workoutsCompleted} séances
@@ -248,7 +262,7 @@ const ProfileSelector: React.FC<ProfileSelectorProps> = ({ users, onSelect, onAd
             onChange={(e) => setNewName(e.target.value)}
             placeholder="Prénom..."
             autoFocus
-            onKeyDown={(e) => { if (e.key === 'Enter') handleAdd(); }}
+            onKeyDown={(e) => { if (e.key === 'Enter') void handleAdd(); }}
             style={{
               width: '100%', padding: '0.8rem',
               background: 'rgba(255, 192, 203, 0.15)',
@@ -269,12 +283,16 @@ const ProfileSelector: React.FC<ProfileSelectorProps> = ({ users, onSelect, onAd
             </button>
             <button
               className="btn-primary flex justify-center items-center gap-2"
-              onClick={handleAdd}
+              onClick={() => void handleAdd()}
+              disabled={creating || !newName.trim()}
               style={{ flex: 1, padding: '0.6rem', opacity: newName.trim() === '' ? 0.5 : 1 }}
             >
-              <Plus size={16} /> Créer
+              <Plus size={16} /> {creating ? 'Création…' : 'Créer en ligne'}
             </button>
           </div>
+          {createError && <p role="alert" style={{color:'#a22250'}}>{createError}</p>}
+          <button className="btn-secondary" disabled={creating || !newName.trim()} onClick={() => void handleAdd(true)}>Créer un profil local</button>
+          <small>Mode local : données sur cet appareil, sans récupération des anciens profils Supabase. Effectuer des sauvegardes régulières.</small>
         </div>
       )}
     </div>

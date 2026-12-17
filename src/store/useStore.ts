@@ -21,10 +21,41 @@ const COLORS = [
   { bg: '#F39C12', border: '#D4AC0D' },
 ];
 
+const LOCAL_USERS_KEY = 'hybrid-local-profiles-v1';
+function readLocalUsers(): AppUser[] {
+  try {
+    const data = JSON.parse(localStorage.getItem(LOCAL_USERS_KEY) || '[]');
+    return Array.isArray(data) ? data.filter(u => typeof u?.profile?.id === 'string' && u.profile.id.startsWith('local-') && typeof u.profile.name === 'string' && Array.isArray(u.history)) : [];
+  } catch { return []; }
+}
 const CURRENT_USER_KEY = 'baddys-current-user-id';
 
 export function useAppStore() {
-  const [users, setUsers] = useState<AppUser[]>([]);
+  const [remoteUsers, setUsers] = useState<AppUser[]>([]);
+  const [localUsers, setLocalUsers] = useState<AppUser[]>(readLocalUsers);
+  const [loading, setLoading] = useState(true);
+  const [connectionError, setConnectionError] = useState('');
+  const users = [...remoteUsers, ...localUsers];
+  const persistLocal = (next: AppUser[]) => {
+    localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(next));
+    setLocalUsers(next);
+  };
+  const addLocalUser = (name: string) => {
+    const existing = localUsers.find(u => u.profile.name.toLowerCase() === name.trim().toLowerCase());
+    if (existing) {
+      if (existing.profile.pin) throw new Error('Ce profil existe déjà. Sélectionne-le et saisis son PIN.');
+      setActiveUserId(existing.profile.id);
+      return existing;
+    }
+    const color = COLORS[localUsers.length % COLORS.length];
+    const user: AppUser = {
+      profile: { id: 'local-' + crypto.randomUUID(), name: name.trim(), workoutsCompleted: 0, joinedDate: new Date().toISOString().slice(0,10) },
+      history: [], color: color.bg, borderColor: color.border
+    };
+    persistLocal([...localUsers, user]);
+    setActiveUserId(user.profile.id);
+    return user;
+  };
   const [activeUserId, setActiveUserId] = useState<string | null>(() => localStorage.getItem(CURRENT_USER_KEY));
 
   // Sync activeUserId to localStorage
@@ -36,8 +67,12 @@ export function useAppStore() {
   // Initial Fetch & Realtime Subscription
   useEffect(() => {
     const fetchData = async () => {
-      const { data: profiles } = await supabase.from('profiles').select('*');
-      const { data: workouts } = await supabase.from('workouts').select('*').order('date', { ascending: false });
+      try {
+      const { data: profiles, error: profileError } = await supabase.from('profiles').select('*').abortSignal(AbortSignal.timeout(10000));
+      if (profileError) throw profileError;
+      const { data: workouts, error: workoutError } = await supabase.from('workouts').select('*').order('date', { ascending: false }).abortSignal(AbortSignal.timeout(10000));
+      if (workoutError) throw workoutError;
+      setConnectionError('');
 
       if (profiles) {
         const mappedUsers: AppUser[] = profiles.map(p => ({
@@ -61,6 +96,8 @@ export function useAppStore() {
         }));
         setUsers(mappedUsers);
       }
+      } catch { setConnectionError('Connexion à la base distante indisponible. Tu peux utiliser un profil local.'); }
+      finally { setLoading(false); }
     };
 
     fetchData();
@@ -92,24 +129,28 @@ export function useAppStore() {
       border_color: COLORS[colorIdx].border,
     }]).select().single();
 
-    if (data && !error) {
+    if (error || !data) throw new Error('Création du profil distant impossible. Vérifie Supabase ou choisis un profil local.');
+    if (data) {
       const newUser: AppUser = {
         profile: { id: data.id, name, workoutsCompleted: 0, joinedDate: data.joined_date },
         history: [],
         color: data.color,
         borderColor: data.border_color,
       };
+      setUsers(old => [...old.filter(u => u.profile.id !== data.id), newUser]);
       setActiveUserId(data.id);
       return newUser;
     }
   };
 
   const removeUser = async (userId: string) => {
-    await supabase.from('profiles').delete().eq('id', userId);
+    if (userId.startsWith('local-')) { persistLocal(localUsers.filter(u => u.profile.id !== userId)); }
+    else await supabase.from('profiles').delete().eq('id', userId);
     if (activeUserId === userId) setActiveUserId(null);
   };
 
   const updateUserPin = async (userId: string, pin: string | undefined) => {
+    if (userId.startsWith('local-')) { persistLocal(localUsers.map(u => u.profile.id === userId ? {...u,profile:{...u.profile,pin}} : u)); return; }
     await supabase.from('profiles').update({ pin }).eq('id', userId);
   };
 
@@ -130,6 +171,9 @@ export function useAppStore() {
   };
 
   const addWorkout = async (userId: string, session: WorkoutSession) => {
+    if (userId.startsWith('local-')) {
+      persistLocal(localUsers.map(u => u.profile.id === userId ? {...u,history:[session,...u.history],profile:{...u.profile,workoutsCompleted:u.history.length+1}} : u)); return;
+    }
     // 1. Insert workout
     await supabase.from('workouts').insert([{
       profile_id: userId,
@@ -151,6 +195,7 @@ export function useAppStore() {
 
   const resetUserHistory = async (userId: string) => {
     if (window.confirm("Es-tu sûr(e) de vouloir réinitialiser ton profil ? Toutes tes séances seront effacées.")) {
+      if (userId.startsWith('local-')) { persistLocal(localUsers.map(u => u.profile.id === userId ? {...u,history:[],profile:{...u.profile,workoutsCompleted:0}} : u)); return; }
       await supabase.from('workouts').delete().eq('profile_id', userId);
       await supabase.from('profiles').update({ workouts_completed: 0 }).eq('id', userId);
     }
@@ -158,6 +203,9 @@ export function useAppStore() {
 
   return {
     users,
+    loading,
+    connectionError,
+    addLocalUser,
     activeUserId,
     setActiveUserId,
     addUser,
