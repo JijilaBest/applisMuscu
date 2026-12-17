@@ -47,7 +47,7 @@ function App(){
  }
  if(loading)return <main className="container hy-hub"><section className="hy-card"><h2>Hybrid Athlete</h2><p>Vérification de la session…</p></section></main>;
  if(session&&!session.user.is_anonymous&&mode!=='recovery')return <CloudAccount key={session.user.id} user={session.user} onLogout={async()=>{const {error}=await supabase.auth.signOut({scope:'local'});if(error)throw error;setSession(null);}}/>;
- return <main className="container hy-hub" style={{maxWidth:460,padding:'2rem 1rem'}}><header className="hy-hero"><h2>Hybrid Athlete</h2><p>Compte personnel</p></header>
+ return <main className="container hy-hub" style={{maxWidth:460,padding:'2rem 1rem'}}><header style={{display:"grid",justifyItems:"center",padding:"12px 0 8px",background:"#fff5fb",borderRadius:24}}><img src="/hybrid-glam.svg" alt="Hybrid Athlete" width={180} height={180} style={{width:"min(180px, 72vw)",height:"auto",display:"block",borderRadius:16}}/><p style={{margin:"4px 0",color:"#a41461",fontWeight:600}}>Compte personnel</p></header>
  <section className="hy-card"><h3>{mode==='signup'?'Créer un compte':mode==='reset'?'Réinitialiser le mot de passe':mode==='recovery'?'Nouveau mot de passe':'Connexion'}</h3>
  <form className="hy-fields" onSubmit={submit}>{mode==='signup'&&<label>Prénom ou pseudonyme<input required maxLength={60} value={name} onChange={e=>setName(e.target.value)} autoComplete="nickname"/></label>}
  {mode!=='recovery'&&<label>Adresse e-mail<input type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></label>}
