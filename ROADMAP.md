@@ -155,3 +155,8 @@ npm run dev
 - [ ] Confirmer que Vercel sert la branche hybrid-athlete-2027 sur le domaine existant, tester Safari iPhone et connexion depuis réseau mobile Mac éteint.
 - [ ] Contrôler la conservation des historiques lors des futures évolutions : migration non destructive, export avant mise à jour structurante et test de restauration sur compte de recette.
 - [ ] Export personnel régulier vers un emplacement indépendant ; sauvegarde automatisée hors Supabase ultérieure.
+
+## 15. Corrections de recette du 17 décembre
+- [x] Coach disponible dans Planning et dans les détails des séances réalisées, sans actions de modification automatique sur les séances terminées.
+- [x] Résultats manquants de la semaine affichés dans Aujourd’hui, même si le statut est réalisé ou adapté ; association des imports existants accessible.
+- [ ] Valider sur iPhone et Mac, sans modifier ni inventer les performances du compte personnel.

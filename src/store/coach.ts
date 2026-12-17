@@ -81,3 +81,9 @@ export function recentSportReference(activities:Activity[],sport:CoachSession['s
  const distance=typeof a.distance==='number'&&Number.isFinite(a.distance)&&a.distance>0?a.distance:undefined;
  return {date:a.date,minutes:a.minutes,distance,unit:sport==='Natation'?'m':'km',bikeSpeed:sport==='Vélo'&&distance!==undefined?distance*60/a.minutes:undefined};
 }
+
+/** A completed status without an associated activity is not a recorded result. */
+export function needsResults(s:CoachSession,key:string,records:PlanRecords,activities:Activity[]){
+ const status=records[key]?.status;
+ return s.sport!=='Repos'&&(status==='done'||status==='adapted')&&!activities.some(a=>a.planKey===key);
+}

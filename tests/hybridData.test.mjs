@@ -321,3 +321,13 @@ test('moving a report again keeps only the last destination and blocks undo afte
  assert.equal(undoReport({...next,plan:{...next.plan,[key]:{...next.plan[key],status:'done'}}},root),null);
  assert.equal(undoReport({...next,activities:[{id:'a',sport:'Vélo',date:'2026-12-22',minutes:30,note:'',planKey:key}]},root),null);
 });
+
+import {needsResults} from '../src/store/coach.ts';
+test('completed workouts without recorded results stay visible until linked',()=>{
+ const s={id:'a',sport:'Force',day:0,title:'Full body A',minutes:40},key='2026-12-14:a';
+ assert.equal(needsResults(s,key,{[key]:{status:'done'}},[]),true);
+ assert.equal(needsResults(s,key,{[key]:{status:'adapted'}},[]),true);
+ assert.equal(needsResults(s,key,{[key]:{status:'missed'}},[]),false);
+ assert.equal(needsResults(s,key,{},[]),false);
+ assert.equal(needsResults(s,key,{[key]:{status:'done'}},[{id:'x',date:'2026-12-14',sport:'Force',minutes:40,note:'',planKey:key}]),false);
+});

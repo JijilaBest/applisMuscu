@@ -6,7 +6,7 @@ import type { FitnessCheck, Activity } from '../store/hybridData';
 import type { CoachTopic } from '../store/localCoach';
 import { Bot, Send } from 'lucide-react';
 
-export default function SessionCoach({session,check,advice,onRest,onShorten,activities=[],date,displayName}:{session:CoachSession;activities?:Activity[];date:string;displayName?:string;check?:FitnessCheck;advice:string;onRest:()=>void;onShorten:()=>void}){
+export default function SessionCoach({session,check,advice,onRest,onShorten,activities=[],date,displayName}:{session:CoachSession;activities?:Activity[];date:string;displayName?:string;check?:FitnessCheck;advice:string;onRest?:()=>void;onShorten?:()=>void}){
  const [messages,setMessages]=useState<{q:string;a:string}[]>([]),[question,setQuestion]=useState('');
  const r=recovery(check);
  const context={session,check,advice,activities,date,displayName};
@@ -19,7 +19,7 @@ export default function SessionCoach({session,check,advice,onRest,onShorten,acti
  <div className="hy-chat-log" role="log" aria-live="polite" aria-label="Conversation avec le coach">{messages.map((m,i)=><div className="hy-chat-turn" key={i}><p className="hy-chat-user">{m.q}</p><p className="hy-chat-answer">{m.a}</p></div>)}</div>
  <form className="hy-chat-form" onSubmit={e=>{e.preventDefault();ask(question);}}><input aria-label="Question au coach" maxLength={400} value={question} onChange={e=>setQuestion(e.target.value)} placeholder="Ex. Je n’ai que 20 min"/><button className="hy-button hy-primary" type="submit" disabled={!question.trim()} aria-label="Envoyer la question"><Send size={18}/></button></form>
  {messages.length>0&&<button type="button" className="hy-link" onClick={()=>setMessages([])}>Effacer la conversation</button>}
- {session.sport!=='Repos'&&session.minutes>15&&r!=='stop'&&!/semi-marathon|compétition|test vma/i.test(session.title)&&<button type="button" className="hy-button" onClick={onShorten}>Adapter la séance · version courte</button>}
- {session.sport!=='Repos'&&(r==='stop'||r==='easy')&&<button type="button" className="hy-button" onClick={onRest}>Choisir le repos aujourd’hui</button>}
+ {onShorten&&session.sport!=='Repos'&&session.minutes>15&&r!=='stop'&&!/semi-marathon|compétition|test vma/i.test(session.title)&&<button type="button" className="hy-button" onClick={onShorten}>Adapter la séance · version courte</button>}
+ {onRest&&session.sport!=='Repos'&&(r==='stop'||r==='easy')&&<button type="button" className="hy-button" onClick={onRest}>Choisir le repos aujourd’hui</button>}
  <small>Assistant local · gratuit · questions courantes. Les réponses ne remplacent pas un avis médical.</small></details>;
 }

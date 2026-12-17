@@ -29,3 +29,6 @@ Hors bêta : analyse avancée de la récupération, adaptation automatique aux c
 | B21 | Mise à jour applicative sur journal existant et comparaison avant/après | Identifiants, dates et résultats préservés, aucune réinitialisation |
 
 Le raccourci d’écran d’accueil fonctionne en ligne ; pas de service worker ni de cache hors connexion pour cette bêta. Les 10 révisions de sauvegarde sont des versions du journal complet, pas une limite de 10 activités ni de 10 jours.
+
+| B22 | Marquer une séance comme réalisée sans résultats, revenir le lendemain | Elle apparaît dans Résultats à compléter ; saisir la durée et les séries ou associer un import existant |
+| B23 | Ouvrir une séance passée ou future dans Planning, puis consulter le coach | Le coach répond, sans modifier la séance depuis ce mode de consultation |
